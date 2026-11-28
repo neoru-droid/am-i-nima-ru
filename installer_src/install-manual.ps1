@@ -47,8 +47,13 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 function Test-ValidGameDir([string]$dir) {
     if ([string]::IsNullOrWhiteSpace($dir)) { return $false }
     $clean = $dir.Trim().Trim('"').TrimEnd('\', '/')
-    return (Test-Path -LiteralPath (Join-Path $clean $gameExeName)) -and `
-           (Test-Path -LiteralPath (Join-Path (Join-Path $clean $dataDirName) "ScriptingAssemblies.json"))
+    try {
+        $exePath = [System.IO.Path]::Combine($clean, $gameExeName)
+        $saFile = [System.IO.Path]::Combine([System.IO.Path]::Combine($clean, $dataDirName), "ScriptingAssemblies.json")
+        return [System.IO.File]::Exists($exePath) -and [System.IO.File]::Exists($saFile)
+    } catch {
+        return $false
+    }
 }
 
 function Find-SteamGameDir([string]$explicitDir) {
@@ -70,15 +75,15 @@ function Find-SteamGameDir([string]$explicitDir) {
     }
     $pf86Root = ${env:ProgramFiles(x86)}
     if (-not [string]::IsNullOrWhiteSpace($pf86Root)) {
-        $pf86 = Join-Path $pf86Root "Steam"
-        if ((Test-Path -LiteralPath $pf86) -and -not $roots.Contains($pf86)) { $roots.Add($pf86) }
+        $pf86 = [System.IO.Path]::Combine($pf86Root, "Steam")
+        if ([System.IO.Directory]::Exists($pf86) -and -not $roots.Contains($pf86)) { $roots.Add($pf86) }
     }
 
     $libs = New-Object System.Collections.Generic.List[string]
     foreach ($r in $roots) {
         if (-not $libs.Contains($r)) { $libs.Add($r) }
-        $vdf = Join-Path $r "steamapps\libraryfolders.vdf"
-        if (Test-Path -LiteralPath $vdf) {
+        $vdf = [System.IO.Path]::Combine($r, "steamapps\libraryfolders.vdf")
+        if ([System.IO.File]::Exists($vdf)) {
             $txt = [System.IO.File]::ReadAllText($vdf, [System.Text.Encoding]::UTF8)
             foreach ($m in [regex]::Matches($txt, '"path"\s+"([^"]+)"')) {
                 $p = ($m.Groups[1].Value -replace '\\\\', '\').TrimEnd('\')
@@ -87,7 +92,7 @@ function Find-SteamGameDir([string]$explicitDir) {
         }
     }
     foreach ($lib in $libs) {
-        $cand = Join-Path $lib "steamapps\common\Am I Nima"
+        $cand = [System.IO.Path]::Combine($lib, "steamapps\common\Am I Nima")
         if (Test-ValidGameDir $cand) { return $cand }
     }
     return ""
