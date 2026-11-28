@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Am I Nima - Русификатор v1.0 (Steam Deck / Linux)
+# Am I Nima - Русификатор v1.2 (Steam Deck / Linux)
 # Устанавливает NeoLoc.AmINima.dll и ресурсы русского перевода с безопасным откатом.
 
 APP_ID="3224600"
@@ -15,7 +15,7 @@ HOOK_METHOD="Init"
 LOC_SUBDIR="NeoLocRU"
 BACKUP_DIR="ru_backup_orig"
 MANIFEST_FILE="ru_manifest.json"
-VERSION="1.0"
+VERSION="1.2"
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 PAYLOAD_DIR="$SCRIPT_DIR/payload"
@@ -242,6 +242,10 @@ if mode == "install":
     }
     atomic_write(manifest_path, json.dumps(manifest_doc, ensure_ascii=False, indent=2).encode("utf-8"))
     print(f"Готово: русификатор Am I Nima v{version} установлен в {game_dir}")
+    print("")
+    print("Другие переводы и обновления: https://neoru-droid.github.io/games/am-i-nima/")
+    print("Фиксы под патчи Steam:        https://t.me/neoru_droid")
+    print("Поддержать перевод (Boosty):  https://boosty.to/cd_tixo/posts/25f39e62-086d-4c31-813b-a7b02dbb4323")
 
 elif mode == "uninstall":
     if not manifest_path.is_file():

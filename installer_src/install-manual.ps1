@@ -39,6 +39,9 @@ $hookNs = "NeoLoc.AmINima"
 $hookClass = "RussianLocBootstrap"
 $hookMethod = "Init"
 $backupDirName = "ru_backup_orig"
+$siteUrl = "https://neoru-droid.github.io/games/am-i-nima/"
+$telegramUrl = "https://t.me/neoru_droid"
+$boostyUrl = "https://boosty.to/cd_tixo/posts/25f39e62-086d-4c31-813b-a7b02dbb4323"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 function Test-ValidGameDir([string]$dir) {
@@ -217,6 +220,10 @@ try {
         Write-Host "Готово: русификатор Am I Nima v1.2 установлен (без запуска .exe)."
         Write-Host "Резервная копия оригиналов сохранена в: $backupDir"
         Write-Host "Для возврата оригинала запустите: install-manual.bat --uninstall `"$resolvedDir`""
+        Write-Host ""
+        Write-Host "Другие переводы и обновления: $siteUrl"
+        Write-Host "Фиксы под патчи Steam:        $telegramUrl"
+        Write-Host "Поддержать перевод (Boosty):  $boostyUrl"
     }
     else {
         $saBak = Join-Path $backupDir "ScriptingAssemblies.json"
@@ -238,7 +245,15 @@ try {
         Write-Host "Готово: русификатор удалён, оригинальные файлы Am I Nima восстановлены."
     }
 
-    if ($interactive) { Read-Host "Нажмите Enter для выхода" | Out-Null }
+    if ($interactive) {
+        if ($mode -eq "install") {
+            Write-Host ""
+            $exitChoice = (Read-Host "Enter - закрыть окно, 1 - открыть каталог переводов в браузере").Trim()
+            if ($exitChoice -eq "1") { Start-Process $siteUrl }
+        } else {
+            Read-Host "Нажмите Enter для выхода" | Out-Null
+        }
+    }
     exit 0
 }
 catch {
