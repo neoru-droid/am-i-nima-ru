@@ -7,7 +7,6 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -43,8 +42,13 @@ namespace AmINimaRuSetup
         public const string GameExeName = "Am I Nima.exe";
         public const string DataDirName = "Am I Nima_Data";
 
-        public const string EmbeddedResourceName = "ru_payload.gz";
-        public const string BoostyUrl = "https://boosty.to/cd_tixo?utm_source=installer&utm_medium=ru&utm_campaign=am_i_nima";
+        public const string PayloadDirName = "payload";
+        public const string DllFileName = "NeoLoc.AmINima.dll";
+        public const string HookAssemblyName = "NeoLoc.AmINima";
+        public const string HookNamespace = "NeoLoc.AmINima";
+        public const string HookClassName = "RussianLocBootstrap";
+        public const string HookMethodName = "Init";
+        public const string BoostyUrl = "https://boosty.to/cd_tixo/posts/25f39e62-086d-4c31-813b-a7b02dbb4323";
         public const string CatalogUrl = "https://neoru-droid.github.io/games/am-i-nima/?utm_source=installer&utm_medium=ru&utm_campaign=am_i_nima";
         public const string GithubUrl = "https://github.com/neoru-droid/am-i-nima-ru";
         public const string TelegramUrl = "https://t.me/neoru_droid";
@@ -158,56 +162,66 @@ namespace AmINimaRuSetup
 
     internal static class PayloadLoader
     {
-        public static PayloadBundle LoadEmbedded()
+        public static PayloadBundle LoadFromDisk(string baseDir)
         {
-            Assembly asm = Assembly.GetExecutingAssembly();
-            using (Stream res = asm.GetManifestResourceStream(ModConfig.EmbeddedResourceName))
+            string root = string.IsNullOrWhiteSpace(baseDir)
+                ? AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/')
+                : baseDir.TrimEnd('\\', '/');
+            string payloadDir = Path.Combine(root, ModConfig.PayloadDirName);
+            string dllPath = Path.Combine(Path.Combine(payloadDir, "Managed"), ModConfig.DllFileName);
+            if (!File.Exists(dllPath))
             {
-                if (res == null) throw new InvalidOperationException("Встроенный пакет " + ModConfig.EmbeddedResourceName + " не найден.");
-                using (GZipStream gz = new GZipStream(res, CompressionMode.Decompress))
-                using (StreamReader sr = new StreamReader(gz, Encoding.UTF8))
-                {
-                    JavaScriptSerializer ser = new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 };
-                    Dictionary<string, object> doc = ser.Deserialize<Dictionary<string, object>>(sr.ReadToEnd());
-                    if (doc == null || Convert.ToString(doc["schema"], CultureInfo.InvariantCulture) != "nima_ru_v1")
-                    {
-                        throw new InvalidDataException("Неподдерживаемая схема ru_payload.gz.");
-                    }
-                    Dictionary<string, object> h = (Dictionary<string, object>)doc["hook"];
-                    PayloadBundle bundle = new PayloadBundle
-                    {
-                        AppId = Convert.ToInt32(doc["app_id"], CultureInfo.InvariantCulture),
-                        Version = Convert.ToString(doc["version"], CultureInfo.InvariantCulture),
-                        DataDirName = Convert.ToString(doc["data_dir_name"], CultureInfo.InvariantCulture),
-                        DllFileName = Convert.ToString(doc["dll_file_name"], CultureInfo.InvariantCulture),
-                        DllBytes = Convert.FromBase64String(Convert.ToString(doc["dll_base64"], CultureInfo.InvariantCulture)),
-                        Hook = new BootstrapHookInfo
-                        {
-                            AssemblyName = Convert.ToString(h["assembly_name"], CultureInfo.InvariantCulture),
-                            Namespace = Convert.ToString(h["namespace"], CultureInfo.InvariantCulture),
-                            ClassName = Convert.ToString(h["class_name"], CultureInfo.InvariantCulture),
-                            MethodName = Convert.ToString(h["method_name"], CultureInfo.InvariantCulture),
-                            LoadTypes = h.ContainsKey("load_types") ? Convert.ToInt32(h["load_types"], CultureInfo.InvariantCulture) : 0,
-                            IsUnityClass = h.ContainsKey("is_unity_class") && Convert.ToBoolean(h["is_unity_class"], CultureInfo.InvariantCulture)
-                        }
-                    };
-                    if (doc.ContainsKey("files") && doc["files"] is ArrayList)
-                    {
-                        ArrayList files = (ArrayList)doc["files"];
-                        foreach (object itemObj in files)
-                        {
-                            Dictionary<string, object> f = itemObj as Dictionary<string, object>;
-                            if (f == null) continue;
-                            bundle.ExtraFiles.Add(new ExtraPayloadFile
-                            {
-                                RelPath = Convert.ToString(f["rel_path"], CultureInfo.InvariantCulture),
-                                Data = Convert.FromBase64String(Convert.ToString(f["base64"], CultureInfo.InvariantCulture))
-                            });
-                        }
-                    }
-                    return bundle;
-                }
+                throw new FileNotFoundException(
+                    "Не найдена папка payload рядом с установщиком (" + dllPath + "). Распакуйте весь архив целиком и запустите снова.");
             }
+            PayloadBundle bundle = new PayloadBundle
+            {
+                AppId = ModConfig.TargetAppId,
+                Version = ModConfig.ModVersion,
+                DataDirName = ModConfig.DataDirName,
+                DllFileName = ModConfig.DllFileName,
+                DllBytes = File.ReadAllBytes(dllPath),
+                Hook = new BootstrapHookInfo
+                {
+                    AssemblyName = ModConfig.HookAssemblyName,
+                    Namespace = ModConfig.HookNamespace,
+                    ClassName = ModConfig.HookClassName,
+                    MethodName = ModConfig.HookMethodName,
+                    LoadTypes = 0,
+                    IsUnityClass = false
+                }
+            };
+            string locRoot = Path.Combine(Path.Combine(payloadDir, "StreamingAssets"), "NeoLocRU");
+            if (!Directory.Exists(locRoot))
+            {
+                throw new DirectoryNotFoundException("Не найдена папка перевода: " + locRoot);
+            }
+            string fullPayloadPrefix = Path.GetFullPath(payloadDir).TrimEnd('\\') + "\\";
+            string[] files = Directory.GetFiles(locRoot, "*", SearchOption.AllDirectories);
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < files.Length; i++)
+            {
+                string fullFile = Path.GetFullPath(files[i]);
+                if (!fullFile.StartsWith(fullPayloadPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException("Файл выходит за пределы папки payload: " + files[i]);
+                }
+                string rel = fullFile.Substring(fullPayloadPrefix.Length).Replace('\\', '/');
+                if (rel.IndexOf("..", StringComparison.Ordinal) >= 0)
+                {
+                    throw new InvalidDataException("Недопустимый относительный путь: " + rel);
+                }
+                bundle.ExtraFiles.Add(new ExtraPayloadFile
+                {
+                    RelPath = rel,
+                    Data = File.ReadAllBytes(fullFile)
+                });
+            }
+            if (bundle.ExtraFiles.Count == 0)
+            {
+                throw new InvalidDataException("Папка payload\\StreamingAssets\\NeoLocRU пуста.");
+            }
+            return bundle;
         }
     }
 
@@ -644,7 +658,7 @@ namespace AmINimaRuSetup
             _installBtn.Enabled = true;
             _uninstallBtn.Enabled = false;
             _boostyLinkBtn.Kind = SkinButtonKind.SubtleLink;
-            _boostyLinkBtn.Text = "Boosty (патчи и заказ игр)";
+            _boostyLinkBtn.Text = "Boosty (бонусы и поддержка)";
             _boostyLinkBtn.Invalidate();
             Invalidate();
         }
@@ -656,12 +670,12 @@ namespace AmINimaRuSetup
             _statusBadgeFg = _skin.SuccessFg;
             _statusBadgeBg = _skin.SuccessBg;
             _statusBadgeBorder = _skin.SuccessBorder;
-            _statusRibbonText = "Готово! Русификатор установлен. В игре включится русский язык.";
+            _statusRibbonText = "Готово! Русификатор установлен. Фиксы патчей - в Telegram, поддержка - на Boosty.";
             _installBtn.Text = "Обновить русификатор";
             _installBtn.Enabled = true;
             _uninstallBtn.Enabled = true;
             _boostyLinkBtn.Kind = SkinButtonKind.BoostyHighlight;
-            _boostyLinkBtn.Text = "Boosty · патчи и бонусы";
+            _boostyLinkBtn.Text = "Поддержать на Boosty";
             _boostyLinkBtn.Invalidate();
             Invalidate();
         }
@@ -730,11 +744,11 @@ namespace AmINimaRuSetup
             _detailsBtn.Click += delegate { SetDetailsOpen(!_detailsOpen); };
             Controls.Add(_detailsBtn);
 
-            _boostyLinkBtn = new SkinnedButton { Spec = _skin, Kind = SkinButtonKind.SubtleLink, Text = "Boosty (патчи и заказ игр)", Font = _fontSmall, CornerRadius = S(5), Bounds = new Rectangle(boostyX, barY, boostyW, barH) };
+            _boostyLinkBtn = new SkinnedButton { Spec = _skin, Kind = SkinButtonKind.SubtleLink, Text = "Boosty (бонусы и поддержка)", Font = _fontSmall, CornerRadius = S(5), Bounds = new Rectangle(boostyX, barY, boostyW, barH) };
             _boostyLinkBtn.Click += delegate { OpenUrl(ModConfig.BuildBoostyUrl()); };
             Controls.Add(_boostyLinkBtn);
 
-            _siteLinkBtn = new SkinnedButton { Spec = _skin, Kind = SkinButtonKind.SubtleLink, Text = "Все игры", Font = _fontSmall, CornerRadius = S(5), Bounds = new Rectangle(siteX, barY, siteW, barH) };
+            _siteLinkBtn = new SkinnedButton { Spec = _skin, Kind = SkinButtonKind.SubtleLink, Text = "Сайт игры", Font = _fontSmall, CornerRadius = S(5), Bounds = new Rectangle(siteX, barY, siteW, barH) };
             _siteLinkBtn.Click += delegate { OpenUrl(ModConfig.BuildCatalogUrl()); };
             Controls.Add(_siteLinkBtn);
 
@@ -783,7 +797,7 @@ namespace AmINimaRuSetup
                 RuInstallerService.Uninstall((_pathBox.Text ?? string.Empty).Trim(), _payload, AppendLog);
                 _installSucceeded = false;
                 _boostyLinkBtn.Kind = SkinButtonKind.SubtleLink;
-                _boostyLinkBtn.Text = "Boosty (патчи и заказ игр)";
+                _boostyLinkBtn.Text = "Boosty (бонусы и поддержка)";
                 _boostyLinkBtn.Invalidate();
                 _statusRibbonText = "Русификатор удалён. Сохранения и оригинальные файлы на месте.";
                 RefreshUiState();
@@ -881,7 +895,7 @@ namespace AmINimaRuSetup
                 try { SetProcessDPIAware(); } catch { }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                PayloadBundle p = null; try { p = PayloadLoader.LoadEmbedded(); } catch { }
+                PayloadBundle p = null; try { p = PayloadLoader.LoadFromDisk(appBaseDir); } catch { }
                 using (SetupForm preview = new SetupForm(p, cli.GameDir))
                 {
                     preview.PreparePreviewSamplePath();
@@ -891,7 +905,7 @@ namespace AmINimaRuSetup
                 }
                 return 0;
             }
-            PayloadBundle payload = PayloadLoader.LoadEmbedded();
+            PayloadBundle payload = PayloadLoader.LoadFromDisk(appBaseDir);
             string detectedDir = SteamDetector.DetectGameDir(cli.GameDir, appBaseDir);
             if (cli.Mode != CliMode.Gui)
             {

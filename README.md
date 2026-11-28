@@ -8,16 +8,23 @@
 
 ## Скачать
 
-- [AmINima-RU-v1.2.zip](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.2.0/AmINima-RU-v1.2.zip) - единый архив для Windows и Steam Deck / Linux (`AmINima-RU-Setup.exe` + `install-steamdeck.sh`).
+- [AmINima-RU-v1.2.zip](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.2.0/AmINima-RU-v1.2.zip) - единый архив для Windows и Steam Deck / Linux (тонкий `AmINima-RU-Setup.exe`, ручной `install-manual.bat`, `install-steamdeck.sh` и открытая папка `payload/`).
 - [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430) - скриншоты и обсуждение перевода.
 
 ## Установка
 
-### Windows
-1. Закройте игру и распакуйте `AmINima-RU-v1.2.zip` в любую папку.
+### Windows (графический установщик)
+1. Закройте игру и распакуйте `AmINima-RU-v1.2.zip` в любую папку (вместе с папкой `payload/`).
 2. Запустите `AmINima-RU-Setup.exe`, проверьте путь к папке игры `Am I Nima` и нажмите **«Установить русификатор»**.
 3. Запускайте игру - русский язык включится автоматически.
 4. Для возврата оригинала откройте установщик снова и нажмите **«Удалить русификатор»**.
+
+### Windows без запуска `.exe` (`install-manual.bat`)
+1. Распакуйте весь архив целиком в любую папку.
+2. Запустите `install-manual.bat` (можно заранее открыть `install-manual.bat` и `install-manual.ps1` в Блокноте - весь код открыт, без сети и без `.exe`).
+3. Для возврата оригинала запустите `install-manual.bat` снова и выберите `2`, либо выполните `install-manual.bat --uninstall`.
+
+Исходный код установщика и скриптов открыт прямо в этом репозитории в папке [`installer_src/`](installer_src/).
 
 ### Steam Deck / Linux
 1. Распакуйте все файлы архива в одну папку и выполните в терминале:
