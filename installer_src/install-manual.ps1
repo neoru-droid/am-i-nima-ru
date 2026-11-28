@@ -1,5 +1,5 @@
 ﻿<#
-Am I Nima - Ручная установка русификатора v1.2 без запуска .exe
+Am I Nima - Ручная установка русификатора v1.3 без запуска .exe
 Открытый текстовый скрипт: копирует файлы перевода из папки payload\ в Am I Nima_Data\,
 создаёт резервную копию в ru_backup_orig\ и подключает NeoLoc.AmINima.dll в JSON-списках Unity.
 Никаких сетевых обращений или скрытых действий нет - код полностью читается в Блокноте.
@@ -156,7 +156,7 @@ try {
             throw "Папка игры Am I Nima не найдена. Передайте путь аргументом: install-manual.bat --install `"C:\...\Am I Nima`""
         }
         Write-Host "============================================================"
-        Write-Host "Am I Nima - Ручная установка русификатора v1.2 (без .exe)"
+        Write-Host "Am I Nima - Ручная установка русификатора v1.3 (без .exe)"
         Write-Host "============================================================"
         $entered = Read-Host "Укажите путь к папке игры Am I Nima (можно перетащить папку сюда)"
         $resolvedDir = $entered.Trim().Trim('"').TrimEnd('\', '/')
@@ -208,7 +208,7 @@ try {
 
         $manifest = [PSCustomObject]@{
             app_id = 3224600
-            version = "1.2"
+            version = "1.3"
             data_dir_name = $dataDirName
             dll_file = $dllName
             sa_patched_sha256 = Get-FileSha256 $saPath
@@ -217,7 +217,7 @@ try {
         $manifestJson = [string]($manifest | ConvertTo-Json -Depth 8)
         [System.IO.File]::WriteAllText((Join-Path $backupDir "manual_manifest.json"), $manifestJson, $utf8NoBom)
         Write-Host ""
-        Write-Host "Готово: русификатор Am I Nima v1.2 установлен (без запуска .exe)."
+        Write-Host "Готово: русификатор Am I Nima v1.3 установлен (без запуска .exe)."
         Write-Host "Резервная копия оригиналов сохранена в: $backupDir"
         Write-Host "Для возврата оригинала запустите: install-manual.bat --uninstall `"$resolvedDir`""
         Write-Host ""
