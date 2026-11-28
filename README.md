@@ -9,6 +9,7 @@
 ## Скачать
 
 - [AmINima-RU-v1.2.zip](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.2.0/AmINima-RU-v1.2.zip) - единый архив для Windows и Steam Deck / Linux (`AmINima-RU-Setup.exe` + `install-steamdeck.sh`).
+- [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430) - скриншоты и обсуждение перевода.
 
 ## Установка
 
