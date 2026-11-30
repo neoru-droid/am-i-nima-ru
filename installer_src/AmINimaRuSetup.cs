@@ -48,7 +48,6 @@ namespace AmINimaRuSetup
         public const string HookNamespace = "NeoLoc.AmINima";
         public const string HookClassName = "RussianLocBootstrap";
         public const string HookMethodName = "Init";
-        public const string BoostyUrl = "https://boosty.to/cd_tixo/posts/25f39e62-086d-4c31-813b-a7b02dbb4323";
         public const string CatalogUrl = "https://neoru-droid.github.io/games/am-i-nima/";
         public const string GithubUrl = "https://github.com/neoru-droid/am-i-nima-ru";
         public const string TelegramUrl = "https://t.me/neoru_droid";
@@ -64,7 +63,6 @@ namespace AmINimaRuSetup
                 Color.FromArgb(0x07, 0x14, 0x18));
         }
 
-        public static string BuildBoostyUrl() { return BoostyUrl; }
         public static string BuildCatalogUrl() { return CatalogUrl; }
         public static string GetTelegramUrl() { return TelegramUrl; }
     }
@@ -607,7 +605,7 @@ namespace AmINimaRuSetup
         private Font _fontBrand, _fontBadge, _fontSub, _fontSection, _fontBody, _fontSmall, _fontPrimaryBtn, _fontSecondaryBtn, _fontLog;
         private Rectangle _headerRect, _pathCardRect, _pathInputRect, _statusRibbonRect, _logCardRect;
         private TextBox _pathBox, _logBox;
-        private SkinnedButton _browseBtn, _installBtn, _uninstallBtn, _detailsBtn, _boostyLinkBtn, _siteLinkBtn, _githubLinkBtn, _telegramLinkBtn;
+        private SkinnedButton _browseBtn, _installBtn, _uninstallBtn, _detailsBtn, _siteLinkBtn, _githubLinkBtn, _telegramLinkBtn;
         private bool _detailsOpen;
 
         public SetupForm(PayloadBundle payload, string initialGameDir)
@@ -657,9 +655,9 @@ namespace AmINimaRuSetup
             _installBtn.Text = "Установить русификатор";
             _installBtn.Enabled = true;
             _uninstallBtn.Enabled = false;
-            _boostyLinkBtn.Kind = SkinButtonKind.SubtleLink;
-            _boostyLinkBtn.Text = "Boosty (бонусы и поддержка)";
-            _boostyLinkBtn.Invalidate();
+            _siteLinkBtn.Kind = SkinButtonKind.SubtleLink;
+            _siteLinkBtn.Text = "Сайт и видео-демо";
+            _siteLinkBtn.Invalidate();
             Invalidate();
         }
 
@@ -670,13 +668,13 @@ namespace AmINimaRuSetup
             _statusBadgeFg = _skin.SuccessFg;
             _statusBadgeBg = _skin.SuccessBg;
             _statusBadgeBorder = _skin.SuccessBorder;
-            _statusRibbonText = "Готово! Русификатор установлен. Фиксы патчей - в Telegram, поддержка - на Boosty.";
+            _statusRibbonText = "Готово! Русификатор установлен. Видео-демо и обновления - на сайте игры, фиксы патчей - в Telegram.";
             _installBtn.Text = "Обновить русификатор";
             _installBtn.Enabled = true;
             _uninstallBtn.Enabled = true;
-            _boostyLinkBtn.Kind = SkinButtonKind.BoostyHighlight;
-            _boostyLinkBtn.Text = "Поддержать на Boosty";
-            _boostyLinkBtn.Invalidate();
+            _siteLinkBtn.Kind = SkinButtonKind.BoostyHighlight;
+            _siteLinkBtn.Text = "Видео-демо и сайт";
+            _siteLinkBtn.Invalidate();
             Invalidate();
         }
 
@@ -733,22 +731,17 @@ namespace AmINimaRuSetup
 
             _statusRibbonRect = new Rectangle(pad, S(304), contentW, S(28));
 
-            int barY = S(342), barH = S(30), detailsW = S(144), linkGap = S(8), tgW = S(82), ghW = S(72), siteW = S(86), boostyW = S(220);
+            int barY = S(342), barH = S(30), detailsW = S(144), linkGap = S(8), tgW = S(82), ghW = S(72), siteW = S(220);
             int rightEdge = ClientSize.Width - pad;
             int tgX = rightEdge - tgW;
             int ghX = tgX - linkGap - ghW;
             int siteX = ghX - linkGap - siteW;
-            int boostyX = siteX - linkGap - boostyW;
 
             _detailsBtn = new SkinnedButton { Spec = _skin, Kind = SkinButtonKind.SubtleLink, Font = _fontSecondaryBtn, CornerRadius = S(5), Bounds = new Rectangle(pad, barY, detailsW, barH) };
             _detailsBtn.Click += delegate { SetDetailsOpen(!_detailsOpen); };
             Controls.Add(_detailsBtn);
 
-            _boostyLinkBtn = new SkinnedButton { Spec = _skin, Kind = SkinButtonKind.SubtleLink, Text = "Boosty (бонусы и поддержка)", Font = _fontSmall, CornerRadius = S(5), Bounds = new Rectangle(boostyX, barY, boostyW, barH) };
-            _boostyLinkBtn.Click += delegate { OpenUrl(ModConfig.BuildBoostyUrl()); };
-            Controls.Add(_boostyLinkBtn);
-
-            _siteLinkBtn = new SkinnedButton { Spec = _skin, Kind = SkinButtonKind.SubtleLink, Text = "Сайт игры", Font = _fontSmall, CornerRadius = S(5), Bounds = new Rectangle(siteX, barY, siteW, barH) };
+            _siteLinkBtn = new SkinnedButton { Spec = _skin, Kind = SkinButtonKind.SubtleLink, Text = "Сайт и видео-демо", Font = _fontSmall, CornerRadius = S(5), Bounds = new Rectangle(siteX, barY, siteW, barH) };
             _siteLinkBtn.Click += delegate { OpenUrl(ModConfig.BuildCatalogUrl()); };
             Controls.Add(_siteLinkBtn);
 
@@ -796,9 +789,9 @@ namespace AmINimaRuSetup
             {
                 RuInstallerService.Uninstall((_pathBox.Text ?? string.Empty).Trim(), _payload, AppendLog);
                 _installSucceeded = false;
-                _boostyLinkBtn.Kind = SkinButtonKind.SubtleLink;
-                _boostyLinkBtn.Text = "Boosty (бонусы и поддержка)";
-                _boostyLinkBtn.Invalidate();
+                _siteLinkBtn.Kind = SkinButtonKind.SubtleLink;
+                _siteLinkBtn.Text = "Сайт и видео-демо";
+                _siteLinkBtn.Invalidate();
                 _statusRibbonText = "Русификатор удалён. Сохранения и оригинальные файлы на месте.";
                 RefreshUiState();
             }

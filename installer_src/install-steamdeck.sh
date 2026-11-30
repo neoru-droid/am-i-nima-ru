@@ -243,9 +243,8 @@ if mode == "install":
     atomic_write(manifest_path, json.dumps(manifest_doc, ensure_ascii=False, indent=2).encode("utf-8"))
     print(f"Готово: русификатор Am I Nima v{version} установлен в {game_dir}")
     print("")
-    print("Другие переводы и обновления: https://neoru-droid.github.io/games/am-i-nima/")
-    print("Фиксы под патчи Steam:        https://t.me/neoru_droid")
-    print("Поддержать перевод (Boosty):  https://boosty.to/cd_tixo/posts/25f39e62-086d-4c31-813b-a7b02dbb4323")
+    print("Страница игры, видео-демо и обновления: https://neoru-droid.github.io/games/am-i-nima/")
+    print("Фиксы под патчи Steam:                  https://t.me/neoru_droid")
 
 elif mode == "uninstall":
     if not manifest_path.is_file():

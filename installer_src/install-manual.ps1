@@ -41,7 +41,6 @@ $hookMethod = "Init"
 $backupDirName = "ru_backup_orig"
 $siteUrl = "https://neoru-droid.github.io/games/am-i-nima/"
 $telegramUrl = "https://t.me/neoru_droid"
-$boostyUrl = "https://boosty.to/cd_tixo/posts/25f39e62-086d-4c31-813b-a7b02dbb4323"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 function Test-ValidGameDir([string]$dir) {
@@ -224,9 +223,8 @@ try {
         Write-Host "Резервная копия оригиналов сохранена в: $backupDir"
         Write-Host "Для возврата оригинала запустите: install-manual.bat --uninstall `"$resolvedDir`""
         Write-Host ""
-        Write-Host "Другие переводы и обновления: $siteUrl"
-        Write-Host "Фиксы под патчи Steam:        $telegramUrl"
-        Write-Host "Поддержать перевод (Boosty):  $boostyUrl"
+        Write-Host "Страница игры, видео-демо и обновления: $siteUrl"
+        Write-Host "Фиксы под патчи Steam:                  $telegramUrl"
     }
     else {
         # Хирургически снимаем только NeoLoc.AmINima.dll, не затирая патчи Steam и другие моды
@@ -242,7 +240,7 @@ try {
     if ($interactive) {
         if ($mode -eq "install") {
             Write-Host ""
-            $exitChoice = ([string](Read-Host "Enter - закрыть окно, 1 - открыть каталог переводов в браузере")).Trim()
+            $exitChoice = ([string](Read-Host "Enter - закрыть окно, 1 - открыть страницу игры и видео-демо в браузере")).Trim()
             if ($exitChoice -eq "1") { Start-Process $siteUrl }
         } else {
             Read-Host "Нажмите Enter для выхода" | Out-Null
