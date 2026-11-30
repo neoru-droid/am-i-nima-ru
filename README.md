@@ -72,3 +72,15 @@ chmod +x install-steamdeck.sh
 - `v1.0.0` - первый релиз под `v1.0.4`: полный перевод всех 5 глав и концовок, 480 понятий, 9 шрифтов, русский поиск и перерисованный дневник Нимы.
 
 Другие переводы автора: [все руководства в Steam](https://steamcommunity.com/id/cd-_-TiXo/myworkshopfiles/?section=guides)
+
+## Другие бесплатные русификаторы
+
+- [HARMA](https://github.com/neoru-droid/harma-ru) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3846639642)
+- [Rekindled: Cozy Tavern Life](https://github.com/neoru-droid/rekindled-ru)
+- [The Magus Circle](https://github.com/neoru-droid/the-magus-circle-ru)
+- [Playrooms](https://github.com/neoru-droid/playrooms-ru) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3844623165)
+- [Deleted Wiki: Clean Up the Lost Files](https://github.com/neoru-droid/deleted-wiki-ru) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3842897222)
+- [Frontier Tale](https://github.com/neoru-droid/frontier-tale-ru) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3840837132)
+- [Zombies Aren't Real](https://github.com/neoru-droid/zombies-arent-real-ru) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3840725363)
+- [We March as One](https://github.com/neoru-droid/we-march-as-one-ru) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3840161059)
+- [Все руководства автора в Steam](https://steamcommunity.com/id/cd-_-TiXo/myworkshopfiles/?section=guides)
