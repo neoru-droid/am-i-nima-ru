@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -10,6 +11,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
@@ -67,7 +69,7 @@ namespace AmINimaRuSetup
         public static string GetTelegramUrl() { return TelegramUrl; }
     }
 
-    internal enum CliMode { Gui, Status, Install, Uninstall, RenderPreview }
+    internal enum CliMode { Gui, Status, Install, Uninstall, UacInstall, UacUninstall, RenderPreview }
 
     internal sealed class CliArgs
     {
@@ -89,6 +91,8 @@ namespace AmINimaRuSetup
                 else if (Eq(a, "--status")) parsed.Mode = CliMode.Status;
                 else if (Eq(a, "--install")) parsed.Mode = CliMode.Install;
                 else if (Eq(a, "--uninstall")) parsed.Mode = CliMode.Uninstall;
+                else if (Eq(a, "--uac-install")) parsed.Mode = CliMode.UacInstall;
+                else if (Eq(a, "--uac-uninstall")) parsed.Mode = CliMode.UacUninstall;
                 else if (Eq(a, "--game-dir"))
                 {
                     if (i + 1 >= args.Length) { error = "После --game-dir укажите путь к папке игры."; return false; }
@@ -275,31 +279,47 @@ namespace AmINimaRuSetup
                 string vdf = Path.Combine(steamRoot, @"steamapps\libraryfolders.vdf");
                 if (File.Exists(vdf))
                 {
-                    foreach (Match m in VdfPathRegex.Matches(File.ReadAllText(vdf, Encoding.UTF8)))
+                    try
                     {
-                        libs.Add(m.Groups[1].Value.Replace(@"\\", @"\"));
+                        foreach (Match m in VdfPathRegex.Matches(File.ReadAllText(vdf, Encoding.UTF8)))
+                        {
+                            libs.Add(m.Groups[1].Value.Replace(@"\\", @"\"));
+                        }
                     }
+                    catch { }
                 }
             }
-            foreach (DriveInfo drv in DriveInfo.GetDrives())
+            try
             {
-                if (drv.IsReady && drv.DriveType == DriveType.Fixed)
+                foreach (DriveInfo drv in DriveInfo.GetDrives())
                 {
-                    libs.Add(Path.Combine(drv.RootDirectory.FullName, "SteamLibrary"));
+                    try
+                    {
+                        if (drv.IsReady && drv.DriveType == DriveType.Fixed)
+                        {
+                            libs.Add(Path.Combine(drv.RootDirectory.FullName, "SteamLibrary"));
+                        }
+                    }
+                    catch { }
                 }
             }
+            catch { }
             foreach (string lib in libs)
             {
                 string steamApps = Path.Combine(lib, "steamapps");
                 string acf = Path.Combine(steamApps, "appmanifest_" + ModConfig.TargetAppId.ToString(CultureInfo.InvariantCulture) + ".acf");
                 if (File.Exists(acf))
                 {
-                    Match m = AcfInstallDirRegex.Match(File.ReadAllText(acf, Encoding.UTF8));
-                    if (m.Success)
+                    try
                     {
-                        string cand = Path.Combine(Path.Combine(steamApps, "common"), m.Groups[1].Value);
-                        if (IsValidGameDir(cand)) return Path.GetFullPath(cand);
+                        Match m = AcfInstallDirRegex.Match(File.ReadAllText(acf, Encoding.UTF8));
+                        if (m.Success)
+                        {
+                            string cand = Path.Combine(Path.Combine(steamApps, "common"), m.Groups[1].Value);
+                            if (IsValidGameDir(cand)) return Path.GetFullPath(cand);
+                        }
                     }
+                    catch { }
                 }
                 string c1 = Path.Combine(Path.Combine(steamApps, "common"), ModConfig.DefaultGameFolderName);
                 if (IsValidGameDir(c1)) return Path.GetFullPath(c1);
@@ -316,6 +336,122 @@ namespace AmINimaRuSetup
             if (running != null && running.Length > 0)
             {
                 throw new InvalidOperationException("Игра " + ModConfig.GameTitle + " сейчас запущена. Закройте игру перед установкой или удалением русификатора.");
+            }
+        }
+    }
+
+    internal static class ElevationHelper
+    {
+        public static bool IsProcessElevated()
+        {
+            try
+            {
+                using (WindowsIdentity id = WindowsIdentity.GetCurrent())
+                {
+                    if (id == null) return false;
+                    WindowsPrincipal principal = new WindowsPrincipal(id);
+                    return principal.IsInRole(WindowsBuiltInRole.Administrator);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool NeedsElevationForGameDir(string gameDir)
+        {
+            if (string.IsNullOrWhiteSpace(gameDir) || IsProcessElevated()) return false;
+            string dataDir = Path.Combine(gameDir, ModConfig.DataDirName);
+            string managedDir = Path.Combine(dataDir, "Managed");
+            if (!CanProbeDirectoryWrite(gameDir)) return true;
+            if (Directory.Exists(dataDir) && !CanProbeDirectoryWrite(dataDir)) return true;
+            if (Directory.Exists(managedDir) && !CanProbeDirectoryWrite(managedDir)) return true;
+            return false;
+        }
+
+        public static bool TryRelaunchElevated(
+            string modeFlag,
+            string gameDir,
+            out bool cancelledByUser,
+            out string errorMessage)
+        {
+            cancelledByUser = false;
+            errorMessage = null;
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo();
+                psi.FileName = Application.ExecutablePath;
+                psi.Arguments = BuildUacArguments(modeFlag, gameDir);
+                psi.Verb = "runas";
+                psi.UseShellExecute = true;
+                Process proc = Process.Start(psi);
+                return proc != null;
+            }
+            catch (Win32Exception wex)
+            {
+                if (wex.NativeErrorCode == 1223)
+                {
+                    cancelledByUser = true;
+                    return false;
+                }
+                errorMessage = wex.Message;
+                return false;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ex.Message;
+                return false;
+            }
+        }
+
+        public static string FormatAccessDeniedMessage(UnauthorizedAccessException ex)
+        {
+            string details = (ex != null && !string.IsNullOrWhiteSpace(ex.Message)) ? ex.Message : "Отказано в доступе.";
+            return "Отказано в доступе к файлам игры:\n" + details
+                + "\n\nЧто проверить:\n"
+                + "1. Запустите установщик правой кнопкой мыши -> «Запуск от имени администратора».\n"
+                + "2. Убедитесь, что игра и Steam не держат файлы открытыми.\n"
+                + "3. В «Безопасность Windows -> Защита от вирусов -> Защита от программ-шантажистов» временно отключите «Контролируемый доступ к папкам» (или добавьте установщик в разрешённые).\n"
+                + "4. Также можно запустить install-manual.bat от имени администратора.";
+        }
+
+        private static string BuildUacArguments(string modeFlag, string gameDir)
+        {
+            if (string.IsNullOrWhiteSpace(gameDir)) return modeFlag;
+            string clean = gameDir.Trim().Trim('"');
+            if (!(clean.Length <= 3 && clean.EndsWith(":\\", StringComparison.Ordinal)))
+            {
+                clean = clean.TrimEnd('\\', '/');
+            }
+            if (clean.EndsWith("\\", StringComparison.Ordinal))
+            {
+                clean += "\\";
+            }
+            return modeFlag + " --game-dir \"" + clean.Replace("\"", "\\\"") + "\"";
+        }
+
+        private static bool CanProbeDirectoryWrite(string dirPath)
+        {
+            string probePath = Path.Combine(dirPath, ".ru_uac_probe_" + Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                using (FileStream fs = new FileStream(probePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                }
+                return true;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
+            }
+            catch
+            {
+                return true;
+            }
+            finally
+            {
+                try { if (File.Exists(probePath)) File.Delete(probePath); } catch { }
             }
         }
     }
@@ -412,7 +548,7 @@ namespace AmINimaRuSetup
                 { "installed_files", installedFiles.ToArray() },
                 { "entries", entries }
             };
-            File.WriteAllText(mfPath, ser.Serialize(newDoc), Utf8NoBom);
+            WriteVerified(mfPath, Utf8NoBom.GetBytes(ser.Serialize(newDoc)));
             log("Готово: русификатор v" + payload.Version + " установлен. Запускайте Am I Nima.");
         }
 
@@ -475,14 +611,51 @@ namespace AmINimaRuSetup
                     string rel = Convert.ToString(fObj, CultureInfo.InvariantCulture);
                     if (string.IsNullOrEmpty(rel)) continue;
                     string full = Path.Combine(gameDir, rel.Replace('/', '\\'));
-                    if (File.Exists(full)) File.Delete(full);
+                    if (File.Exists(full))
+                    {
+                        ClearRestrictiveAttributes(full);
+                        File.Delete(full);
+                    }
                 }
             }
             string locDir = Path.Combine(Path.Combine(Path.Combine(gameDir, ModConfig.DataDirName), "StreamingAssets"), "NeoLocRU");
-            if (Directory.Exists(locDir)) Directory.Delete(locDir, true);
-            if (Directory.Exists(backupRoot)) Directory.Delete(backupRoot, true);
+            if (Directory.Exists(locDir))
+            {
+                ClearTreeRestrictiveAttributes(locDir);
+                Directory.Delete(locDir, true);
+            }
+            if (Directory.Exists(backupRoot))
+            {
+                ClearTreeRestrictiveAttributes(backupRoot);
+                Directory.Delete(backupRoot, true);
+            }
             log("Готово: русификатор удалён, оригинальные файлы возвращены (" + restored + "). Ваши сохранения на месте.");
             return restored;
+        }
+
+        private static void ClearRestrictiveAttributes(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
+            FileAttributes attrs = File.GetAttributes(path);
+            FileAttributes stripped = attrs & ~(FileAttributes.ReadOnly | FileAttributes.Hidden);
+            if (stripped != attrs) File.SetAttributes(path, stripped);
+        }
+
+        private static void ClearTreeRestrictiveAttributes(string dirPath)
+        {
+            if (string.IsNullOrEmpty(dirPath) || !Directory.Exists(dirPath)) return;
+            string[] files = Directory.GetFiles(dirPath, "*", SearchOption.AllDirectories);
+            for (int i = 0; i < files.Length; i++) ClearRestrictiveAttributes(files[i]);
+            string[] dirs = Directory.GetDirectories(dirPath, "*", SearchOption.AllDirectories);
+            for (int i = 0; i < dirs.Length; i++)
+            {
+                FileAttributes dAttrs = File.GetAttributes(dirs[i]);
+                FileAttributes dStripped = dAttrs & ~(FileAttributes.ReadOnly | FileAttributes.Hidden);
+                if (dStripped != dAttrs) File.SetAttributes(dirs[i], dStripped);
+            }
+            FileAttributes rootAttrs = File.GetAttributes(dirPath);
+            FileAttributes rootStripped = rootAttrs & ~(FileAttributes.ReadOnly | FileAttributes.Hidden);
+            if (rootStripped != rootAttrs) File.SetAttributes(dirPath, rootStripped);
         }
 
         private static Dictionary<string, object> MakeEntry(string origSha, string patchedSha)
@@ -519,6 +692,7 @@ namespace AmINimaRuSetup
         {
             string dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            ClearRestrictiveAttributes(path);
             File.WriteAllBytes(path, data);
             if (!string.Equals(Sha256Bytes(File.ReadAllBytes(path)), Sha256Bytes(data), StringComparison.OrdinalIgnoreCase))
             {
@@ -589,6 +763,7 @@ namespace AmINimaRuSetup
     internal sealed class SetupForm : Form
     {
         private readonly PayloadBundle _payload;
+        private readonly CliMode _launchMode;
         private readonly float _scale;
         private readonly SkinSpec _skin;
         private Image _bannerImg;
@@ -608,9 +783,10 @@ namespace AmINimaRuSetup
         private SkinnedButton _browseBtn, _installBtn, _uninstallBtn, _detailsBtn, _siteLinkBtn, _githubLinkBtn, _telegramLinkBtn;
         private bool _detailsOpen;
 
-        public SetupForm(PayloadBundle payload, string initialGameDir)
+        public SetupForm(PayloadBundle payload, string initialGameDir, CliMode launchMode = CliMode.Gui)
         {
             _payload = payload;
+            _launchMode = launchMode;
             _skin = ModConfig.CreateSkin();
             _statusBadgeFg = _skin.TextMuted;
             _statusBadgeBg = _skin.RecessedBg;
@@ -776,18 +952,66 @@ namespace AmINimaRuSetup
             }
         }
 
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            if (_launchMode == CliMode.UacInstall) StartInstallFlow(true);
+            else if (_launchMode == CliMode.UacUninstall) StartUninstallFlow(true);
+        }
+
         private void OnInstallClick(object sender, EventArgs e)
         {
-            if (_payload == null) return;
-            try { RuInstallerService.Install(_payload, (_pathBox.Text ?? string.Empty).Trim(), AppendLog); ApplyInstallSuccessVisualState(); }
-            catch (Exception ex) { AppendLog("Ошибка: " + ex.Message); MessageBox.Show(this, ex.Message, ModConfig.GameTitle, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+            StartInstallFlow(false);
         }
 
         private void OnUninstallClick(object sender, EventArgs e)
         {
+            StartUninstallFlow(false);
+        }
+
+        private void StartInstallFlow(bool skipUacRelaunch)
+        {
+            if (_payload == null) return;
+            string gameDir = (_pathBox.Text ?? string.Empty).Trim();
+            if (!skipUacRelaunch && ElevationHelper.NeedsElevationForGameDir(gameDir))
+            {
+                TryElevateAndClose("--uac-install", gameDir);
+                return;
+            }
             try
             {
-                RuInstallerService.Uninstall((_pathBox.Text ?? string.Empty).Trim(), _payload, AppendLog);
+                RuInstallerService.Install(_payload, gameDir, AppendLog);
+                ApplyInstallSuccessVisualState();
+            }
+            catch (UnauthorizedAccessException uaEx)
+            {
+                if (!skipUacRelaunch && !ElevationHelper.IsProcessElevated())
+                {
+                    TryElevateAndClose("--uac-install", gameDir);
+                    return;
+                }
+                string msg = ElevationHelper.FormatAccessDeniedMessage(uaEx);
+                AppendLog("Ошибка: " + uaEx.Message);
+                MessageBox.Show(this, msg, ModConfig.GameTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                AppendLog("Ошибка: " + ex.Message);
+                MessageBox.Show(this, ex.Message, ModConfig.GameTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void StartUninstallFlow(bool skipUacRelaunch)
+        {
+            string gameDir = (_pathBox.Text ?? string.Empty).Trim();
+            if (!skipUacRelaunch && ElevationHelper.NeedsElevationForGameDir(gameDir))
+            {
+                TryElevateAndClose("--uac-uninstall", gameDir);
+                return;
+            }
+            try
+            {
+                RuInstallerService.Uninstall(gameDir, _payload, AppendLog);
                 _installSucceeded = false;
                 _siteLinkBtn.Kind = SkinButtonKind.SubtleLink;
                 _siteLinkBtn.Text = "Сайт и видео-демо";
@@ -795,7 +1019,44 @@ namespace AmINimaRuSetup
                 _statusRibbonText = "Русификатор удалён. Сохранения и оригинальные файлы на месте.";
                 RefreshUiState();
             }
-            catch (Exception ex) { AppendLog("Ошибка: " + ex.Message); MessageBox.Show(this, ex.Message, ModConfig.GameTitle, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+            catch (UnauthorizedAccessException uaEx)
+            {
+                if (!skipUacRelaunch && !ElevationHelper.IsProcessElevated())
+                {
+                    TryElevateAndClose("--uac-uninstall", gameDir);
+                    return;
+                }
+                string msg = ElevationHelper.FormatAccessDeniedMessage(uaEx);
+                AppendLog("Ошибка: " + uaEx.Message);
+                MessageBox.Show(this, msg, ModConfig.GameTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                AppendLog("Ошибка: " + ex.Message);
+                MessageBox.Show(this, ex.Message, ModConfig.GameTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void TryElevateAndClose(string modeFlag, string gameDir)
+        {
+            AppendLog("Запрос прав администратора Windows (UAC)...");
+            bool cancelled;
+            string errorMsg;
+            if (ElevationHelper.TryRelaunchElevated(modeFlag, gameDir, out cancelled, out errorMsg))
+            {
+                Close();
+                return;
+            }
+            if (cancelled)
+            {
+                AppendLog("Запрос прав администратора отменён пользователем.");
+            }
+            else if (!string.IsNullOrEmpty(errorMsg))
+            {
+                AppendLog("Ошибка: не удалось запустить с правами администратора: " + errorMsg);
+                MessageBox.Show(this, "Не удалось запросить права администратора: " + errorMsg, ModConfig.GameTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            RefreshUiState();
         }
 
         private void RefreshUiState()
@@ -898,9 +1159,34 @@ namespace AmINimaRuSetup
                 }
                 return 0;
             }
-            PayloadBundle payload = PayloadLoader.LoadFromDisk(appBaseDir);
+            bool isGuiMode = (cli.Mode == CliMode.Gui || cli.Mode == CliMode.UacInstall || cli.Mode == CliMode.UacUninstall);
+            PayloadBundle payload;
+            try
+            {
+                payload = PayloadLoader.LoadFromDisk(appBaseDir);
+            }
+            catch (Exception ex)
+            {
+                if (isGuiMode)
+                {
+                    try { SetProcessDPIAware(); } catch { }
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+                    MessageBox.Show(
+                        "Не удалось загрузить файлы перевода из папки payload:\n" + ex.Message,
+                        ModConfig.GameTitle + " - Ошибка",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+                else
+                {
+                    ConfigureCliStreams();
+                    Console.Error.WriteLine("ОШИБКА: " + ex.Message);
+                }
+                return 1;
+            }
             string detectedDir = SteamDetector.DetectGameDir(cli.GameDir, appBaseDir);
-            if (cli.Mode != CliMode.Gui)
+            if (!isGuiMode)
             {
                 ConfigureCliStreams();
                 if (cli.Mode == CliMode.Status)
@@ -918,12 +1204,13 @@ namespace AmINimaRuSetup
                     else if (cli.Mode == CliMode.Uninstall) RuInstallerService.Uninstall(detectedDir, payload, Console.WriteLine);
                     return 0;
                 }
+                catch (UnauthorizedAccessException uaEx) { Console.Error.WriteLine("ОШИБКА: " + ElevationHelper.FormatAccessDeniedMessage(uaEx)); return 1; }
                 catch (Exception ex) { Console.Error.WriteLine("ОШИБКА: " + ex.Message); return 1; }
             }
             try { SetProcessDPIAware(); } catch { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            using (SetupForm form = new SetupForm(payload, detectedDir)) { Application.Run(form); }
+            using (SetupForm form = new SetupForm(payload, detectedDir, cli.Mode)) { Application.Run(form); }
             return 0;
         }
     }

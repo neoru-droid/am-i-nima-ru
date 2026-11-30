@@ -20,16 +20,21 @@ $ErrorActionPreference = "Stop"
 
 $mode = "interactive"
 $GameDir = ""
+$elevated = $false
+$pauseOnExit = $false
 for ($i = 0; $i -lt $CliArgs.Count; $i++) {
     $a = [string]$CliArgs[$i]
     if ($a -ieq "--install" -or $a -ieq "-install") { $mode = "install" }
     elseif ($a -ieq "--uninstall" -or $a -ieq "-uninstall" -or $a -ieq "--restore") { $mode = "uninstall" }
+    elseif ($a -ieq "--elevated" -or $a -ieq "-elevated") { $elevated = $true }
+    elseif ($a -ieq "--pause" -or $a -ieq "-pause") { $pauseOnExit = $true }
     elseif (($a -ieq "--game-dir" -or $a -ieq "-gamedir") -and ($i + 1) -lt $CliArgs.Count) { $GameDir = [string]$CliArgs[++$i] }
     elseif ($a -match "^--game-dir=(.+)$") { $GameDir = $Matches[1] }
     elseif ([string]::IsNullOrWhiteSpace($GameDir) -and -not $a.StartsWith("-")) { $GameDir = $a }
 }
 
-$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$scriptFile = $MyInvocation.MyCommand.Path
+$scriptDir = Split-Path -Parent $scriptFile
 $payloadDir = Join-Path $scriptDir "payload"
 $dataDirName = "Am I Nima_Data"
 $gameExeName = "Am I Nima.exe"
@@ -83,11 +88,13 @@ function Find-SteamGameDir([string]$explicitDir) {
         if (-not $libs.Contains($r)) { $libs.Add($r) }
         $vdf = [System.IO.Path]::Combine($r, "steamapps\libraryfolders.vdf")
         if ([System.IO.File]::Exists($vdf)) {
-            $txt = [System.IO.File]::ReadAllText($vdf, [System.Text.Encoding]::UTF8)
-            foreach ($m in [regex]::Matches($txt, '"path"\s+"([^"]+)"')) {
-                $p = ($m.Groups[1].Value -replace '\\\\', '\').TrimEnd('\')
-                if (-not $libs.Contains($p)) { $libs.Add($p) }
-            }
+            try {
+                $txt = [System.IO.File]::ReadAllText($vdf, [System.Text.Encoding]::UTF8)
+                foreach ($m in [regex]::Matches($txt, '"path"\s+"([^"]+)"')) {
+                    $p = ($m.Groups[1].Value -replace '\\\\', '\').TrimEnd('\')
+                    if (-not $libs.Contains($p)) { $libs.Add($p) }
+                }
+            } catch { }
         }
     }
     foreach ($lib in $libs) {
@@ -99,6 +106,96 @@ function Find-SteamGameDir([string]$explicitDir) {
 
 function Get-FileSha256([string]$path) {
     return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function Clear-RestrictiveAttributes([string]$path) {
+    if ([string]::IsNullOrWhiteSpace($path) -or -not [System.IO.File]::Exists($path)) { return }
+    $attrs = [System.IO.File]::GetAttributes($path)
+    $mask = [System.IO.FileAttributes]::ReadOnly -bor [System.IO.FileAttributes]::Hidden
+    $stripped = $attrs -band (-bnot $mask)
+    if ($stripped -ne $attrs) {
+        [System.IO.File]::SetAttributes($path, $stripped)
+    }
+}
+
+function Clear-TreeRestrictiveAttributes([string]$dirPath) {
+    if ([string]::IsNullOrWhiteSpace($dirPath) -or -not [System.IO.Directory]::Exists($dirPath)) { return }
+    foreach ($f in [System.IO.Directory]::GetFiles($dirPath, "*", [System.IO.SearchOption]::AllDirectories)) {
+        Clear-RestrictiveAttributes $f
+    }
+    $mask = [System.IO.FileAttributes]::ReadOnly -bor [System.IO.FileAttributes]::Hidden
+    foreach ($d in [System.IO.Directory]::GetDirectories($dirPath, "*", [System.IO.SearchOption]::AllDirectories)) {
+        $da = [System.IO.File]::GetAttributes($d)
+        $ds = $da -band (-bnot $mask)
+        if ($ds -ne $da) { [System.IO.File]::SetAttributes($d, $ds) }
+    }
+    $ra = [System.IO.File]::GetAttributes($dirPath)
+    $rs = $ra -band (-bnot $mask)
+    if ($rs -ne $ra) { [System.IO.File]::SetAttributes($dirPath, $rs) }
+}
+
+function Test-IsElevated {
+    try {
+        $id = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+        if ($null -eq $id) { return $false }
+        $principal = New-Object System.Security.Principal.WindowsPrincipal($id)
+        return $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
+    } catch {
+        return $false
+    }
+}
+
+function Test-CanWriteDir([string]$dirPath) {
+    if ([string]::IsNullOrWhiteSpace($dirPath) -or -not [System.IO.Directory]::Exists($dirPath)) { return $true }
+    $probe = [System.IO.Path]::Combine($dirPath, ".ru_uac_probe_" + [Guid]::NewGuid().ToString("N") + ".tmp")
+    try {
+        $fs = [System.IO.File]::Open($probe, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+        $fs.Close()
+        return $true
+    } catch [System.UnauthorizedAccessException] {
+        return $false
+    } catch {
+        return $true
+    } finally {
+        try {
+            if ([System.IO.File]::Exists($probe)) { [System.IO.File]::Delete($probe) }
+        } catch { }
+    }
+}
+
+function Invoke-ElevatedRelaunch([string]$targetMode, [string]$targetGameDir, [bool]$keepOpen) {
+    $cleanDir = $targetGameDir.Trim().Trim('"')
+    if (-not ($cleanDir.Length -le 3 -and $cleanDir.EndsWith(":\"))) {
+        $cleanDir = $cleanDir.TrimEnd('\', '/')
+    }
+    if ($cleanDir.EndsWith("\")) { $cleanDir += "\" }
+    $argList = @(
+        "-NoProfile",
+        "-ExecutionPolicy", "Bypass",
+        "-File", "`"$scriptFile`"",
+        "--elevated",
+        "--$targetMode",
+        "--game-dir", "`"$cleanDir`""
+    )
+    if ($keepOpen) { $argList += "--pause" }
+    Write-Host "Для записи в папку игры требуются права администратора Windows (UAC)..."
+    try {
+        $proc = Start-Process -FilePath "powershell.exe" -ArgumentList $argList -Verb RunAs -Wait -PassThru
+        if ($null -eq $proc) { return 1 }
+        return [int]$proc.ExitCode
+    } catch {
+        Write-Host "Запрос прав администратора отменён или не выполнен: $($_.Exception.Message)" -ForegroundColor Yellow
+        return 1
+    }
+}
+
+function Test-IsAccessDeniedError($ex) {
+    $cur = $ex
+    while ($null -ne $cur) {
+        if ($cur -is [System.UnauthorizedAccessException]) { return $true }
+        $cur = $cur.InnerException
+    }
+    return $false
 }
 
 function Update-ScriptingAssemblies([string]$jsonPath, [bool]$add) {
@@ -122,6 +219,7 @@ function Update-ScriptingAssemblies([string]$jsonPath, [bool]$add) {
     $doc.names = $names
     $doc.types = $types
     $outJson = [string]($doc | ConvertTo-Json -Depth 16 -Compress)
+    Clear-RestrictiveAttributes $jsonPath
     [System.IO.File]::WriteAllText($jsonPath, $outJson, $utf8NoBom)
 }
 
@@ -149,6 +247,7 @@ function Update-RuntimeInit([string]$jsonPath, [bool]$add) {
     }
     $doc.root = $roots
     $outJson = [string]($doc | ConvertTo-Json -Depth 16 -Compress)
+    Clear-RestrictiveAttributes $jsonPath
     [System.IO.File]::WriteAllText($jsonPath, $outJson, $utf8NoBom)
 }
 
@@ -178,11 +277,22 @@ try {
     }
 
     $dataDir = Join-Path $resolvedDir $dataDirName
+    $managedDir = Join-Path $dataDir "Managed"
     $backupDir = Join-Path $resolvedDir $backupDirName
     $saPath = Join-Path $dataDir "ScriptingAssemblies.json"
     $riPath = Join-Path $dataDir "RuntimeInitializeOnLoads.json"
-    $dstDll = Join-Path (Join-Path $dataDir "Managed") $dllName
+    $dstDll = Join-Path $managedDir $dllName
     $dstLoc = Join-Path (Join-Path $dataDir "StreamingAssets") "NeoLocRU"
+
+    if (-not $elevated -and -not (Test-IsElevated)) {
+        if (-not (Test-CanWriteDir $resolvedDir) -or -not (Test-CanWriteDir $dataDir) -or -not (Test-CanWriteDir $managedDir)) {
+            $uacExit = Invoke-ElevatedRelaunch $mode $resolvedDir $interactive
+            if ($interactive -and $uacExit -ne 0) {
+                Read-Host "Нажмите Enter для выхода" | Out-Null
+            }
+            exit $uacExit
+        }
+    }
 
     if ($mode -eq "install") {
         $srcDll = Join-Path (Join-Path $payloadDir "Managed") $dllName
@@ -202,9 +312,12 @@ try {
         Update-ScriptingAssemblies $saPath $true
         Update-RuntimeInit $riPath $true
 
+        Clear-RestrictiveAttributes $dstDll
         Copy-Item -LiteralPath $srcDll -Destination $dstDll -Force
         if (-not (Test-Path -LiteralPath $dstLoc)) {
             New-Item -ItemType Directory -Force -Path $dstLoc | Out-Null
+        } else {
+            Clear-TreeRestrictiveAttributes $dstLoc
         }
         Copy-Item -Path (Join-Path $srcLoc "*") -Destination $dstLoc -Recurse -Force
 
@@ -217,7 +330,9 @@ try {
             ri_patched_sha256 = Get-FileSha256 $riPath
         }
         $manifestJson = [string]($manifest | ConvertTo-Json -Depth 8)
-        [System.IO.File]::WriteAllText((Join-Path $backupDir "manual_manifest.json"), $manifestJson, $utf8NoBom)
+        $manualMfPath = Join-Path $backupDir "manual_manifest.json"
+        Clear-RestrictiveAttributes $manualMfPath
+        [System.IO.File]::WriteAllText($manualMfPath, $manifestJson, $utf8NoBom)
         Write-Host ""
         Write-Host "Готово: русификатор Am I Nima v1.6 установлен (без запуска .exe)."
         Write-Host "Резервная копия оригиналов сохранена в: $backupDir"
@@ -230,14 +345,23 @@ try {
         # Хирургически снимаем только NeoLoc.AmINima.dll, не затирая патчи Steam и другие моды
         if (Test-Path -LiteralPath $saPath) { Update-ScriptingAssemblies $saPath $false }
         if (Test-Path -LiteralPath $riPath) { Update-RuntimeInit $riPath $false }
-        if (Test-Path -LiteralPath $dstDll) { Remove-Item -LiteralPath $dstDll -Force }
-        if (Test-Path -LiteralPath $dstLoc) { Remove-Item -LiteralPath $dstLoc -Recurse -Force }
-        if (Test-Path -LiteralPath $backupDir) { Remove-Item -LiteralPath $backupDir -Recurse -Force }
+        if (Test-Path -LiteralPath $dstDll) {
+            Clear-RestrictiveAttributes $dstDll
+            Remove-Item -LiteralPath $dstDll -Force
+        }
+        if (Test-Path -LiteralPath $dstLoc) {
+            Clear-TreeRestrictiveAttributes $dstLoc
+            Remove-Item -LiteralPath $dstLoc -Recurse -Force
+        }
+        if (Test-Path -LiteralPath $backupDir) {
+            Clear-TreeRestrictiveAttributes $backupDir
+            Remove-Item -LiteralPath $backupDir -Recurse -Force
+        }
         Write-Host ""
         Write-Host "Готово: русификатор удалён, оригинальные файлы Am I Nima восстановлены."
     }
 
-    if ($interactive) {
+    if ($interactive -or $pauseOnExit) {
         if ($mode -eq "install") {
             Write-Host ""
             $exitChoice = ([string](Read-Host "Enter - закрыть окно, 1 - открыть страницу игры и видео-демо в браузере")).Trim()
@@ -249,7 +373,21 @@ try {
     exit 0
 }
 catch {
-    Write-Error ("ОШИБКА: " + $_.Exception.Message + " | " + $_.ScriptStackTrace)
-    if ($interactive) { Read-Host "Нажмите Enter для выхода" | Out-Null }
+    if (Test-IsAccessDeniedError $_.Exception) {
+        if (-not $elevated -and -not (Test-IsElevated) -and (Test-ValidGameDir $resolvedDir) -and ($mode -eq "install" -or $mode -eq "uninstall")) {
+            $uacExit = Invoke-ElevatedRelaunch $mode $resolvedDir $interactive
+            if ($interactive -and $uacExit -ne 0) { Read-Host "Нажмите Enter для выхода" | Out-Null }
+            exit $uacExit
+        }
+        Write-Host ""
+        Write-Host ("ОШИБКА: Отказано в доступе к файлам игры: " + $_.Exception.Message) -ForegroundColor Red
+        Write-Host "Что проверить:"
+        Write-Host "  1. Запустите install-manual.bat правой кнопкой мыши -> Запуск от имени администратора."
+        Write-Host "  2. Закройте игру Am I Nima и убедитесь, что файлы не заняты."
+        Write-Host "  3. В Безопасности Windows проверьте раздел Защита от программ-шантажистов -> Контролируемый доступ к папкам."
+    } else {
+        Write-Error ("ОШИБКА: " + $_.Exception.Message + " | " + $_.ScriptStackTrace)
+    }
+    if ($interactive -or $pauseOnExit) { Read-Host "Нажмите Enter для выхода" | Out-Null }
     exit 1
 }
