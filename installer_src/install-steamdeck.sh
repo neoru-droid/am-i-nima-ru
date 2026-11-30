@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Am I Nima - Русификатор v1.4 (Steam Deck / Linux)
+# Am I Nima - Русификатор v1.5 (Steam Deck / Linux)
 # Устанавливает NeoLoc.AmINima.dll и ресурсы русского перевода с безопасным откатом.
 
 APP_ID="3224600"
@@ -15,7 +15,7 @@ HOOK_METHOD="Init"
 LOC_SUBDIR="NeoLocRU"
 BACKUP_DIR="ru_backup_orig"
 MANIFEST_FILE="ru_manifest.json"
-VERSION="1.4"
+VERSION="1.5"
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 PAYLOAD_DIR="$SCRIPT_DIR/payload"

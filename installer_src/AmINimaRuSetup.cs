@@ -18,23 +18,23 @@ using Microsoft.Win32;
 using NeoruInstallerSkin;
 
 [assembly: AssemblyTitle("Am I Nima - Русификатор")]
-[assembly: AssemblyDescription("Установщик русского перевода текста, 9 шрифтов и дневника для Am I Nima")]
+[assembly: AssemblyDescription("Установщик русского перевода текста, 9 шрифтов и 10 текстур для Am I Nima")]
 [assembly: AssemblyCompany("neoru-droid")]
 [assembly: AssemblyProduct("Am I Nima - Русификатор")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 neoru-droid")]
 [assembly: ComVisible(false)]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 
 namespace AmINimaRuSetup
 {
     internal static class ModConfig
     {
         public const int TargetAppId = 3224600;
-        public const string ModVersion = "1.4";
+        public const string ModVersion = "1.5";
         public const string GameTitle = "Am I Nima";
         public const string GameTitleUpper = "AM I NIMA";
-        public const string SubtitleText = "Перевод всей игры (12 000+ строк), 9 шрифтов и дневник · патч 1.0.4";
+        public const string SubtitleText = "Перевод всей игры (12 000+ строк), 9 шрифтов и 10 текстур · патч 1.0.8";
         public const string SetupExeName = "AmINima-RU-Setup.exe";
 
         public const string DefaultGameFolderName = "Am I Nima";
@@ -49,7 +49,7 @@ namespace AmINimaRuSetup
         public const string HookClassName = "RussianLocBootstrap";
         public const string HookMethodName = "Init";
         public const string BoostyUrl = "https://boosty.to/cd_tixo/posts/25f39e62-086d-4c31-813b-a7b02dbb4323";
-        public const string CatalogUrl = "https://neoru-droid.github.io/games/am-i-nima/?utm_source=installer&utm_medium=ru&utm_campaign=am_i_nima";
+        public const string CatalogUrl = "https://neoru-droid.github.io/games/am-i-nima/";
         public const string GithubUrl = "https://github.com/neoru-droid/am-i-nima-ru";
         public const string TelegramUrl = "https://t.me/neoru_droid";
 
