@@ -8,8 +8,9 @@
 
 ## Скачать
 
-- [AmINima-RU-v1.7.zip](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.7.0/AmINima-RU-v1.7.zip) - единый архив для Windows и Steam Deck / Linux (тонкий `AmINima-RU-Setup.exe`, ручной `install-manual.bat`, `install-steamdeck.sh` и открытая папка `payload/`).
-- [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430) - скриншоты и обсуждение перевода.
+**[Скачать русификатор v1.7 (ZIP)](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.7.0/AmINima-RU-v1.7.zip)** · [Все версии](https://github.com/neoru-droid/am-i-nima-ru/releases) · [Как установить](#установка) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430)
+
+Единый архив для Windows и Steam Deck / Linux: тонкий `AmINima-RU-Setup.exe`, ручной `install-manual.bat`, `install-steamdeck.sh` и открытая папка `payload/`.
 
 ## Установка
 
@@ -33,6 +34,17 @@ chmod +x install-steamdeck.sh
 ./install-steamdeck.sh
 ```
 2. Для возврата оригинала: `./install-steamdeck.sh --uninstall`.
+
+После установки папка игры выглядит так:
+
+```text
+Am I Nima/
+  Am I Nima.exe
+  Am I Nima_Data/
+    Managed/NeoLoc.AmINima.dll
+    StreamingAssets/NeoLocRU/
+  ru_backup_orig/
+```
 
 ## Что входит в перевод
 
