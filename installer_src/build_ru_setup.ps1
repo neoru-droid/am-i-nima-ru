@@ -26,7 +26,7 @@ $tempManifestPath = Join-Path ([System.IO.Path]::GetTempPath()) ("nima_ru_manife
 $manifestXml = @"
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="1.7.0.0" name="neoru.aminima.ru.setup" type="win32"/>
+  <assemblyIdentity version="1.8.0.0" name="neoru.aminima.ru.setup" type="win32"/>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
