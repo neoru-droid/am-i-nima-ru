@@ -72,8 +72,6 @@ chmod +x install-steamdeck.sh
 - `v1.1.0` - допереведены меню паузы, все вкладки и списки настроек, обучение, названия концовок, экраны сохранения/загрузки, окна подтверждения, история диалогов/слов и оставшиеся сюжетные реплики под `v1.0.4`.
 - `v1.0.0` - первый релиз под `v1.0.4`: полный перевод всех 5 глав и концовок, 480 понятий, 9 шрифтов, русский поиск и перерисованный дневник Нимы.
 
-Другие переводы автора: [все руководства в Steam](https://steamcommunity.com/id/cd-_-TiXo/myworkshopfiles/?section=guides)
-
 ## Другие бесплатные русификаторы
 
 - [HARMA](https://github.com/neoru-droid/harma-ru) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3846639642)
@@ -84,4 +82,3 @@ chmod +x install-steamdeck.sh
 - [Frontier Tale](https://github.com/neoru-droid/frontier-tale-ru) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3840837132)
 - [Zombies Aren't Real](https://github.com/neoru-droid/zombies-arent-real-ru) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3840725363)
 - [We March as One](https://github.com/neoru-droid/we-march-as-one-ru) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3840161059)
-- [Все руководства автора в Steam](https://steamcommunity.com/id/cd-_-TiXo/myworkshopfiles/?section=guides)
