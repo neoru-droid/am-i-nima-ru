@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Am I Nima - Русификатор v1.8 (Steam Deck / Linux)
+# Am I Nima - Русификатор v1.9 (Steam Deck / Linux)
 # Устанавливает NeoLoc.AmINima.dll и ресурсы русского перевода с безопасным откатом.
 
 APP_ID="3224600"
@@ -15,7 +15,7 @@ HOOK_METHOD="Init"
 LOC_SUBDIR="NeoLocRU"
 BACKUP_DIR="ru_backup_orig"
 MANIFEST_FILE="ru_manifest.json"
-VERSION="1.8"
+VERSION="1.9"
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 PAYLOAD_DIR="$SCRIPT_DIR/payload"
@@ -195,8 +195,13 @@ def atomic_write(path: Path, data: bytes) -> None:
 
 
 if mode == "install":
-    src_dll = payload_dir / "Managed" / dll_name
-    src_loc = payload_dir / "StreamingAssets" / loc_subdir
+    thin_root = payload_dir / "files" / data_dir_name
+    if (thin_root / "Managed" / dll_name).is_file() and (thin_root / "StreamingAssets" / loc_subdir).is_dir():
+        src_dll = thin_root / "Managed" / dll_name
+        src_loc = thin_root / "StreamingAssets" / loc_subdir
+    else:
+        src_dll = payload_dir / "Managed" / dll_name
+        src_loc = payload_dir / "StreamingAssets" / loc_subdir
     if not src_dll.is_file() or not src_loc.is_dir():
         raise SystemExit(f"Ошибка: не найдена папка payload рядом со скриптом ({payload_dir}).")
 
