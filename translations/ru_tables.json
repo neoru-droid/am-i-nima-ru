@@ -1,5 +1,5 @@
 {
-  "version": "1.8",
+  "version": "1.10",
   "tables": {
     "UI": {
       "Resume": "Продолжить",
@@ -951,7 +951,7 @@
       "AmINimaAlvin_third_questionAnswer_X9QB": "«А как же твоя работа?»",
       "AmINimaAlvin_third_questionAnswer_UB4U": "«А моя школа?»",
       "AmINimaAlvin_third_questionAnswer_O3QI": "«Это ты приготовила?»",
-      "AmINimaAlvin_third_questionAnswer_9KH6": "«Можно мне поесть чего-нибудь другого?»",
+      "AmINimaAlvin_third_questionAnswer_9KH6": "«Можно поесть что-то другое?»",
       "AmINimaAlvin_third_questionAnswer_B49J": "«Посмотри на себя».",
       "AmINimaAlvin_third_questionAnswer_I4ZS": "«Что со мной случилось?»",
       "AmINimaAlvin_third_questionAnswer_3J6C": "«Я люблю рыб?»",
@@ -1679,7 +1679,7 @@
       "Act2_MEMORY2_SKWK": "Что это тебе напоминает?",
       "Act2_MEMORY2_question_Y47E": "Корень твоего одиночества.",
       "Act2_MEMORY2_question_SWTT": "«Это я нашла!»",
-      "Act2_MEMORY2_question_IJK7": "«Твоя единственная настоящая любовь».",
+      "Act2_MEMORY2_question_IJK7": "«Твоя единственная любовь».",
       "Act2_MEMORY2_question_B8AI": "«Неужели это?..»",
       "Act2_MEMORY2_question_D7AF": "«Древний труп».",
       "Act2_MEMORY2_question_VVEV": "Карп кои сквозь время.",

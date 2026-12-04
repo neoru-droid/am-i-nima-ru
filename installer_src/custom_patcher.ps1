@@ -1,5 +1,5 @@
 ﻿<#
-Am I Nima - Патчер Unity JSON-манифестов для WPF-установщика v1.9 (0 .exe, PowerShell 5.1+)
+Am I Nima - Патчер Unity JSON-манифестов для WPF-установщика v1.10 (0 .exe, PowerShell 5.1+)
 Хирургически подключает и отключает NeoLoc.AmINima.dll в ScriptingAssemblies.json
 и RuntimeInitializeOnLoads.json с резервной копией в ru_backup_orig\ru_manifest.json
 и защитой от отката патчей Steam / сторонних модов.
@@ -18,7 +18,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $script:AppId = 3224600
-$script:Version = '1.9'
+$script:Version = '1.10'
 $script:DataDirName = 'Am I Nima_Data'
 $script:DllName = 'NeoLoc.AmINima.dll'
 $script:HookAsm = 'NeoLoc.AmINima'
