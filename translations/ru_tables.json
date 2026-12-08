@@ -1,5 +1,5 @@
 {
-  "version": "1.10",
+  "version": "1.11",
   "tables": {
     "UI": {
       "Resume": "Продолжить",
@@ -2020,7 +2020,7 @@
       "Act2_MEMORY3_2O68": "О чём напоминают тебе эти очки?",
       "Act2_MEMORY3_question_54AS": "«День, когда я победила!»",
       "Act2_MEMORY3_question_Q8QJ": "Внезапная головная боль.",
-      "Act2_MEMORY3_question_JWGY": "«Ты толкнула Тэмми!»",
+      "Act2_MEMORY3_question_JWGY": "«Ты сорвалась!»",
       "Act2_MEMORY3_question_FB1Z": "«День, когда я проиграла...»",
       "Act2_MEMORY3_question_0WD1": "Приятное воспоминание...",
       "Act2_MEMORY3_question_FB5P": "«Они для плавания».",
@@ -2077,7 +2077,7 @@
       "Act2_MEMORY3_SchoolSwimClubTrophy_393X": "Она резко качает головой и закрывает глаза. С тяжёлым вздохом она заставляет себя успокоиться.",
       "Act2_MEMORY3_SchoolSwimClubTrophy_HGJF": "Думаю, на сегодня достаточно.",
       "Act2_MEMORY3_Consumption_MAK6": "Ты толкнула Тиффани!",
-      "Act2_MEMORY3_Consumption_GRAF": "Что?<speed=.5>...<speed=1> Кто такая Тэмми?",
+      "Act2_MEMORY3_Consumption_GRAF": "Что?<speed=.5>...<speed=1> Кто такая Тиффани?",
       "Act2_MEMORY3_Consumption_2YNU": "Ты оттолкнула её и спасателя, когда я ударилась головой о бортик!",
       "Act2_MEMORY3_Consumption_PBBZ": "Ты поранилась! Ты шла ко дну, совсем безжизненная, и—",
       "Act2_MEMORY3_Consumption_7O78": "<shake>НИМА!</shake> Ты чуть не утонула! Как Аллан, как твой отец, как он— Ты забыла об этом? Забыла, что это со мной сделало?",

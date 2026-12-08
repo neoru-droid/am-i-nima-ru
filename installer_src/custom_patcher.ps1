@@ -1,5 +1,5 @@
 ﻿<#
-Am I Nima - Патчер Unity JSON-манифестов для WPF-установщика v1.10 (0 .exe, PowerShell 5.1+)
+Am I Nima - Патчер Unity JSON-манифестов для WPF-установщика v1.11 (0 .exe, PowerShell 5.1+)
 Хирургически подключает и отключает NeoLoc.AmINima.dll в ScriptingAssemblies.json
 и RuntimeInitializeOnLoads.json с резервной копией в ru_backup_orig\ru_manifest.json
 и защитой от отката патчей Steam / сторонних модов.
@@ -18,7 +18,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $script:AppId = 3224600
-$script:Version = '1.10'
+$script:Version = '1.11'
 $script:DataDirName = 'Am I Nima_Data'
 $script:DllName = 'NeoLoc.AmINima.dll'
 $script:HookAsm = 'NeoLoc.AmINima'
@@ -264,16 +264,28 @@ function Invoke-RestoreTarget {
     $liveBytes = [System.IO.File]::ReadAllBytes($LivePath)
     $liveSha = Get-Sha256Hex -Bytes $liveBytes
 
-    if ($null -ne $PrevEntry -and [System.IO.File]::Exists($BakPath)) {
+    if ($null -ne $PrevEntry) {
         $expectedPatched = ([string](Get-PropValue -Obj $PrevEntry -Name 'patched_sha256' -Default '')).ToLowerInvariant()
         $expectedOrig = ([string](Get-PropValue -Obj $PrevEntry -Name 'orig_sha256' -Default '')).ToLowerInvariant()
-        if ($liveSha -eq $expectedPatched) {
+        if ($expectedOrig -and $liveSha -eq $expectedOrig) {
+            return
+        }
+        if ($liveSha -eq $expectedPatched -and [System.IO.File]::Exists($BakPath)) {
             $bakBytes = [System.IO.File]::ReadAllBytes($BakPath)
             if ((Get-Sha256Hex -Bytes $bakBytes) -eq $expectedOrig) {
                 Write-BytesAtomic -TargetPath $LivePath -Bytes $bakBytes
                 return
             }
         }
+    }
+
+    $stillHooked = if ($Kind -eq 'sa') {
+        Test-HasScriptingAssemblyEntry -JsonPath $LivePath
+    } else {
+        Test-HasRuntimeInitEntry -JsonPath $LivePath
+    }
+    if (-not $stillHooked) {
+        return
     }
 
     $liveText = [System.Text.Encoding]::UTF8.GetString($liveBytes)

@@ -8,15 +8,15 @@
 
 ## Скачать
 
-**[Скачать русификатор v1.10 (AmINima-RU-v1.10.zip)](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.10.0/AmINima-RU-v1.10.zip)** · [Все версии](https://github.com/neoru-droid/am-i-nima-ru/releases) · [Как установить](#установка) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430)
+**[Скачать русификатор v1.11 (AmINima-RU-v1.11.zip)](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.11.0/AmINima-RU-v1.11.zip)** · [Все версии](https://github.com/neoru-droid/am-i-nima-ru/releases) · [Как установить](#установка) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430)
 
-- **VirusTotal (`AmINima-RU-v1.10.zip`):** [0/66 (чисто)](https://www.virustotal.com/gui/file/8fcbb2aa2d6c9bed41bf1f844cccfde5f1234934471965b52a00be65c6d06bbf)
+- **VirusTotal (`AmINima-RU-v1.11.zip`):** [0/67 (чисто)](https://www.virustotal.com/gui/file/7211f88574b894c002380e8a683fdccf6a40a0e14eb3cecb317043c1cb36eead)
 
 Единый архив для Windows и Steam Deck / Linux: открытый WPF-установщик `AmINima-RU-Install.bat`, `install-steamdeck.sh` и открытая папка `payload/`.
 
 ## Установка (Windows)
 
-1. Закройте игру и распакуйте `AmINima-RU-v1.10.zip` целиком в любую временную папку (вместе с папкой `payload/`).
+1. Закройте игру и распакуйте `AmINima-RU-v1.11.zip` целиком в любую временную папку (вместе с папкой `payload/`).
 2. Запустите `AmINima-RU-Install.bat`, проверьте путь к папке игры `Am I Nima` в окне установщика (если игра стоит не в Steam или в другой папке, выберите её кнопкой **«Обзор...»**) и нажмите **«Установить русификатор»**.
 3. Запускайте игру - русский язык включится автоматически.
 4. Для возврата оригинала откройте `AmINima-RU-Install.bat` снова и нажмите **«Вернуть оригинал»**.
@@ -71,6 +71,7 @@ Am I Nima/
 
 ## История обновлений
 
+- `v1.11.0` - исправлены 3 реплики в сцене 3-го воспоминания 2-го акта под актуальный сценарий `v1.0.8` (имя Тиффани и реплика «Ты сорвалась!», спасибо GiNas |SITF|) и побайтный откат `RuntimeInitializeOnLoads.json` при удалении русификатора.
 - `v1.10.0` - перерисованы на русский 6 подводных слов в финале (`Поднять со дна`, `Завеса`, `Немезида`, `Алчность`, `Отречение`, `Трансценденция`), исправлена обрезка длинных вариантов ответа в окне выбора и допереведена реплика с тёплым осенним ветерком в концовке без прощения матери (спасибо GiNas |SITF|).
 - `v1.9.0` - переход на открытый WPF-установщик (`AmINima-RU-Install.bat`), формат `payload/files/` + `payload/manifest.json` + `payload/custom_patcher.ps1` и обновлённый `install-steamdeck.sh`.
 - `v1.8.0` - убрана опечатка `в2е` в реплике про наклейку на доске («держит всю семью вместе»); строки рукописного текста в дневном и ночном дневнике Нимы выровнены точно по пунктирным линейкам оригинала.
