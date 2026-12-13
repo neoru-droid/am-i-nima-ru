@@ -25,18 +25,18 @@ using NeoruInstallerSkin;
 [assembly: AssemblyProduct("Am I Nima - Русификатор")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 neoru-droid")]
 [assembly: ComVisible(false)]
-[assembly: AssemblyVersion("1.11.0.0")]
-[assembly: AssemblyFileVersion("1.11.0.0")]
+[assembly: AssemblyVersion("1.12.0.0")]
+[assembly: AssemblyFileVersion("1.12.0.0")]
 
 namespace AmINimaRuSetup
 {
     internal static class ModConfig
     {
         public const int TargetAppId = 3224600;
-        public const string ModVersion = "1.11";
+        public const string ModVersion = "1.12";
         public const string GameTitle = "Am I Nima";
         public const string GameTitleUpper = "AM I NIMA";
-        public const string SubtitleText = "Перевод всей игры (12 000+ строк), 9 шрифтов и 10 текстур · патч 1.0.8";
+        public const string SubtitleText = "Перевод всей игры (12 000+ строк), 9 шрифтов и 10 текстур · патч 1.0.19";
         public const string SetupExeName = "AmINima-RU-Setup.exe";
 
         public const string DefaultGameFolderName = "Am I Nima";
