@@ -50,7 +50,7 @@ namespace AmINimaRuSetup
         public const string HookNamespace = "NeoLoc.AmINima";
         public const string HookClassName = "RussianLocBootstrap";
         public const string HookMethodName = "Init";
-        public const string CatalogUrl = "https://neoru-droid.github.io/games/am-i-nima/";
+        public const string CatalogUrl = "https://neoru-droid.com/games/am-i-nima/";
         public const string GithubUrl = "https://github.com/neoru-droid/am-i-nima-ru";
         public const string TelegramUrl = "https://t.me/neoru_droid";
 

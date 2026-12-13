@@ -215,8 +215,8 @@ namespace NeoruInstallerSkin
 
     internal static class SkinLinks
     {
-        public const string DefaultBoostyUrl = "https://boosty.to/cd_tixo";
-        public const string DefaultSiteUrl = "https://neoru-droid.github.io/";
+        public const string DefaultSiteUrl = "https://neoru-droid.com/";
+        public const string DefaultBoostyUrl = DefaultSiteUrl;
 
         public static string NormalizeCampaignSlug(string raw)
         {

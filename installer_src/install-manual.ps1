@@ -44,7 +44,7 @@ $hookNs = "NeoLoc.AmINima"
 $hookClass = "RussianLocBootstrap"
 $hookMethod = "Init"
 $backupDirName = "ru_backup_orig"
-$siteUrl = "https://neoru-droid.github.io/games/am-i-nima/"
+$siteUrl = "https://neoru-droid.com/games/am-i-nima/"
 $telegramUrl = "https://t.me/neoru_droid"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
