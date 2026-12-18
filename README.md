@@ -8,15 +8,15 @@
 
 ## Скачать
 
-**[Скачать русификатор v1.13 (AmINima-RU-v1.13.zip)](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.13.0/AmINima-RU-v1.13.zip)** · [Все версии](https://github.com/neoru-droid/am-i-nima-ru/releases) · [Как установить](#установка) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430)
+**[Скачать русификатор v1.14 (AmINima-RU-v1.14.zip)](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.14.0/AmINima-RU-v1.14.zip)** · [Все версии](https://github.com/neoru-droid/am-i-nima-ru/releases) · [Как установить](#установка) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430)
 
-- **VirusTotal (`AmINima-RU-v1.13.zip`):** [0/66 (чисто)](https://www.virustotal.com/gui/file/29b18d443637a1398a760c0345d82a0e273a87e92587c5e021503a756b26f070)
+- **VirusTotal (`AmINima-RU-v1.14.zip`):** [0/65 (чисто)](https://www.virustotal.com/gui/file/92291840933dd8de3285ea720466111153de8014b70e210d286ebb12fbd3891d)
 
 Единый архив для Windows и Steam Deck / Linux: открытый WPF-установщик `AmINima-RU-Install.bat`, `install-steamdeck.sh` и открытая папка `payload/`.
 
 ## Установка (Windows)
 
-1. Закройте игру и распакуйте `AmINima-RU-v1.13.zip` целиком в любую временную папку (вместе с папкой `payload/`).
+1. Закройте игру и распакуйте `AmINima-RU-v1.14.zip` целиком в любую временную папку (вместе с папкой `payload/`).
 2. Запустите `AmINima-RU-Install.bat`, проверьте путь к папке игры `Am I Nima` в окне установщика (если игра стоит не в Steam или в другой папке, выберите её кнопкой **«Обзор...»**) и нажмите **«Установить русификатор»**.
 3. Запускайте игру - русский язык включится автоматически.
 4. Для возврата оригинала откройте `AmINima-RU-Install.bat` снова и нажмите **«Вернуть оригинал»**.
@@ -60,6 +60,7 @@ chmod +x install-steamdeck.sh && ./install-steamdeck.sh
 
 ## История обновлений
 
+- `v1.14.0` - перевёл обновление шрифтов, текстов и спрайтов в `NeoLoc.AmINima.dll` с периодического поллинга в `Update()` на событийную и кэшированную схему (`SceneManager.sceneLoaded`, `TMPro_EventManager`, `AddressableContentLoader`, `WordBank`), убрав риск покадровых микрофризов.
 - `v1.13.0` - адаптировал русификатор под патч Steam `V1.0.24` (BuildID 27469930): восстановил перевод 26 сюжетных реплик Ink, изменённых разработчиком в патче (с сохранением обратной совместимости с v1.0.4-v1.0.19).
 - `v1.12.0` - обновил перевод под свежий патч Steam `V1.0.19` (перенёс все обновлённые реплики с сохранением совместимости со старыми версиями, доперевёл новые реплики и пересобрал установщик).
 - `v1.11.0` - исправлены 3 реплики в сцене 3-го воспоминания 2-го акта под актуальный сценарий `v1.0.8` (имя Тиффани и реплика «Ты сорвалась!», спасибо GiNas |SITF|) и полный откат `RuntimeInitializeOnLoads.json` при удалении русификатора.
