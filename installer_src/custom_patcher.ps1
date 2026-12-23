@@ -1,5 +1,5 @@
 ﻿<#
-Am I Nima - Патчер Unity JSON-манифестов для WPF-установщика v1.14 (0 .exe, PowerShell 5.1+)
+Am I Nima - Патчер Unity JSON-манифестов для WPF-установщика v1.15 (0 .exe, PowerShell 5.1+)
 Хирургически подключает и отключает NeoLoc.AmINima.dll в ScriptingAssemblies.json
 и RuntimeInitializeOnLoads.json с резервной копией в ru_backup_orig\ru_manifest.json
 и защитой от отката патчей Steam / сторонних модов.
@@ -18,7 +18,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $script:AppId = 3224600
-$script:Version = '1.14'
+$script:Version = '1.15'
 $script:DataDirName = 'Am I Nima_Data'
 $script:DllName = 'NeoLoc.AmINima.dll'
 $script:HookAsm = 'NeoLoc.AmINima'
@@ -396,6 +396,28 @@ if ($Action -eq 'install') {
         }
         $bmJson = ($bmDoc | ConvertTo-Json -Depth 12) + "`n"
         Write-BytesAtomic -TargetPath $backupManifestPath -Bytes ($script:Utf8NoBom.GetBytes($bmJson))
+    } else {
+        # Reinstall: refresh only our SA/RI records so the WPF installer never restores from stale hashes
+        $bmExisting = Read-JsonObjectSafe -Path $backupManifestPath
+        $bmRecs = @(Get-PropValue -Obj $bmExisting -Name 'files' -Default @())
+        $bmChanged = $false
+        foreach ($rec in $bmRecs) {
+            if ($null -eq $rec) { continue }
+            $rp = ([string](Get-PropValue -Obj $rec -Name 'rel_path' -Default '')).Replace('\', '/')
+            $res = if ($rp -eq $saRelPosix) { $saRes } elseif ($rp -eq $riRelPosix) { $riRes } else { $null }
+            if ($null -eq $res) { continue }
+            if ([string](Get-PropValue -Obj $rec -Name 'orig_sha256' -Default '') -ne $res.OrigSha256 -or
+                [string](Get-PropValue -Obj $rec -Name 'patched_sha256' -Default '') -ne $res.PatchedSha256) {
+                $rec.orig_sha256 = $res.OrigSha256
+                $rec.patched_sha256 = $res.PatchedSha256
+                $bmChanged = $true
+            }
+        }
+        if ($bmChanged) {
+            $bmExisting.updated_utc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+            $bmJson = ($bmExisting | ConvertTo-Json -Depth 12) + "`n"
+            Write-BytesAtomic -TargetPath $backupManifestPath -Bytes ($script:Utf8NoBom.GetBytes($bmJson))
+        }
     }
 
     Write-Output 'Подключён NeoLoc.AmINima.dll в ScriptingAssemblies.json и RuntimeInitializeOnLoads.json.'
@@ -411,7 +433,9 @@ if ($Action -eq 'uninstall') {
     Invoke-RestoreTarget -Kind 'ri' -LivePath $riPath -BakPath $riBakPath `
         -PrevEntry (Get-PropValue -Obj $prevEntries -Name $riRelPosix -Default $null)
 
-    Clear-TreeRestrictiveAttributes -DirPath $resolvedBackupDir
+    foreach ($f in @($ruManifestPath, $saBakPath, $riBakPath)) {
+        Clear-RestrictiveAttributes -Path $f
+    }
     foreach ($f in @($ruManifestPath, $saBakPath, $riBakPath)) {
         if ([System.IO.File]::Exists($f)) {
             try { [System.IO.File]::Delete($f) } catch { }
@@ -429,10 +453,12 @@ if ($Action -eq 'uninstall') {
                 break
             }
         }
-        if ($onlyUnityJson) {
-            try { [System.IO.Directory]::Delete($resolvedBackupDir, $true) } catch { }
+        if ($onlyUnityJson -and [System.IO.File]::Exists($backupManifestPath)) {
+            Clear-RestrictiveAttributes -Path $backupManifestPath
+            try { [System.IO.File]::Delete($backupManifestPath) } catch { }
         }
-    } elseif ([System.IO.Directory]::Exists($resolvedBackupDir)) {
+    }
+    if ([System.IO.Directory]::Exists($resolvedBackupDir)) {
         $bakDataDir = [System.IO.Path]::Combine($resolvedBackupDir, $script:DataDirName)
         if ([System.IO.Directory]::Exists($bakDataDir) -and ([System.IO.Directory]::GetFileSystemEntries($bakDataDir)).Length -eq 0) {
             try { [System.IO.Directory]::Delete($bakDataDir, $false) } catch { }

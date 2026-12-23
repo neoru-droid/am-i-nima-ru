@@ -321,11 +321,18 @@ try {
         }
         Copy-Item -Path (Join-Path $srcLoc "*") -Destination $dstLoc -Recurse -Force
 
+        $locHashes = [ordered]@{}
+        foreach ($f in [System.IO.Directory]::GetFiles($dstLoc, "*", [System.IO.SearchOption]::AllDirectories)) {
+            $rel = $f.Substring($dstLoc.Length).TrimStart('\', '/').Replace('\', '/')
+            $locHashes[$rel] = Get-FileSha256 $f
+        }
         $manifest = [PSCustomObject]@{
             app_id = 3224600
             version = "1.8"
             data_dir_name = $dataDirName
             dll_file = $dllName
+            dll_sha256 = Get-FileSha256 $dstDll
+            loc_files = $locHashes
             sa_patched_sha256 = Get-FileSha256 $saPath
             ri_patched_sha256 = Get-FileSha256 $riPath
         }
@@ -345,17 +352,48 @@ try {
         # Хирургически снимаем только NeoLoc.AmINima.dll, не затирая патчи Steam и другие моды
         if (Test-Path -LiteralPath $saPath) { Update-ScriptingAssemblies $saPath $false }
         if (Test-Path -LiteralPath $riPath) { Update-RuntimeInit $riPath $false }
-        if (Test-Path -LiteralPath $dstDll) {
-            Clear-RestrictiveAttributes $dstDll
-            Remove-Item -LiteralPath $dstDll -Force
+        $manualMfPath = Join-Path $backupDir "manual_manifest.json"
+        $manualMf = $null
+        if ([System.IO.File]::Exists($manualMfPath)) {
+            try { $manualMf = ([System.IO.File]::ReadAllText($manualMfPath, $utf8NoBom) | ConvertFrom-Json) } catch { $manualMf = $null }
         }
-        if (Test-Path -LiteralPath $dstLoc) {
-            Clear-TreeRestrictiveAttributes $dstLoc
-            Remove-Item -LiteralPath $dstLoc -Recurse -Force
+        if ($null -ne $manualMf -and $manualMf.PSObject.Properties["dll_sha256"] -and [System.IO.File]::Exists($dstDll)) {
+            if ([string]::Equals((Get-FileSha256 $dstDll), [string]$manualMf.dll_sha256, [System.StringComparison]::OrdinalIgnoreCase)) {
+                Clear-RestrictiveAttributes $dstDll
+                [System.IO.File]::Delete($dstDll)
+            }
         }
-        if (Test-Path -LiteralPath $backupDir) {
-            Clear-TreeRestrictiveAttributes $backupDir
-            Remove-Item -LiteralPath $backupDir -Recurse -Force
+        if ($null -ne $manualMf -and $manualMf.PSObject.Properties["loc_files"] -and [System.IO.Directory]::Exists($dstLoc)) {
+            foreach ($prop in $manualMf.loc_files.PSObject.Properties) {
+                $relLoc = ([string]$prop.Name).Replace('/', [System.IO.Path]::DirectorySeparatorChar)
+                if ([string]::IsNullOrWhiteSpace($relLoc) -or $relLoc.Contains("..") -or [System.IO.Path]::IsPathRooted($relLoc)) { continue }
+                $fp = [System.IO.Path]::Combine($dstLoc, $relLoc)
+                if ([System.IO.File]::Exists($fp) -and [string]::Equals((Get-FileSha256 $fp), [string]$prop.Value, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    Clear-RestrictiveAttributes $fp
+                    [System.IO.File]::Delete($fp)
+                }
+            }
+            $locDirs = @([System.IO.Directory]::GetDirectories($dstLoc, "*", [System.IO.SearchOption]::AllDirectories) | Sort-Object { $_.Length } -Descending)
+            foreach ($ld in $locDirs) {
+                if (([System.IO.Directory]::GetFileSystemEntries($ld)).Length -eq 0) {
+                    [System.IO.Directory]::Delete($ld, $false)
+                }
+            }
+            if (([System.IO.Directory]::GetFileSystemEntries($dstLoc)).Length -eq 0) {
+                [System.IO.Directory]::Delete($dstLoc, $false)
+            }
+        }
+        if ([System.IO.Directory]::Exists($backupDir)) {
+            foreach ($bakName in @("ScriptingAssemblies.json", "RuntimeInitializeOnLoads.json", "manual_manifest.json")) {
+                $bf = Join-Path $backupDir $bakName
+                if ([System.IO.File]::Exists($bf)) {
+                    Clear-RestrictiveAttributes $bf
+                    [System.IO.File]::Delete($bf)
+                }
+            }
+            if (([System.IO.Directory]::GetFileSystemEntries($backupDir)).Length -eq 0) {
+                [System.IO.Directory]::Delete($backupDir, $false)
+            }
         }
         Write-Host ""
         Write-Host "Готово: русификатор удалён, оригинальные файлы Am I Nima восстановлены."

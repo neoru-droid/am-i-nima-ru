@@ -8,15 +8,15 @@
 
 ## Скачать
 
-**[Скачать русификатор v1.14 (AmINima-RU-v1.14.zip)](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.14.0/AmINima-RU-v1.14.zip)** · [Все версии](https://github.com/neoru-droid/am-i-nima-ru/releases) · [Как установить](#установка) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430)
+**[Скачать русификатор v1.15 (AmINima-RU-v1.15.zip)](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.15.0/AmINima-RU-v1.15.zip)** · [Все версии](https://github.com/neoru-droid/am-i-nima-ru/releases) · [Как установить](#установка) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430)
 
-- **VirusTotal (`AmINima-RU-v1.14.zip`):** [0/65 (чисто)](https://www.virustotal.com/gui/file/92291840933dd8de3285ea720466111153de8014b70e210d286ebb12fbd3891d)
+- **VirusTotal (`AmINima-RU-v1.15.zip`):** [0/43 (чисто)](https://www.virustotal.com/gui/file/f40889ebe9e2dada0770e63c25df3fd8200d1e6e993acde223bf7064e1aa56a9) · **`NeoLoc.AmINima.dll`:** [0/69 (чисто)](https://www.virustotal.com/gui/file/6f465e5bfe69122feecd5b9fd55f7df5918f1e8d202f30f6150df20f28fb4be2)
 
 Единый архив для Windows и Steam Deck / Linux: открытый WPF-установщик `AmINima-RU-Install.bat`, `install-steamdeck.sh` и открытая папка `payload/`.
 
 ## Установка (Windows)
 
-1. Закройте игру и распакуйте `AmINima-RU-v1.14.zip` целиком в любую временную папку (вместе с папкой `payload/`).
+1. Закройте игру и распакуйте `AmINima-RU-v1.15.zip` целиком в любую временную папку (вместе с папкой `payload/`).
 2. Запустите `AmINima-RU-Install.bat`, проверьте путь к папке игры `Am I Nima` в окне установщика (если игра стоит не в Steam или в другой папке, выберите её кнопкой **«Обзор...»**) и нажмите **«Установить русификатор»**.
 3. Запускайте игру - русский язык включится автоматически.
 4. Для возврата оригинала откройте `AmINima-RU-Install.bat` снова и нажмите **«Вернуть оригинал»**.
@@ -56,10 +56,11 @@ chmod +x install-steamdeck.sh && ./install-steamdeck.sh
 
 | Спальня и рисунок на двери (`v1.5`) | Доска в бункере (`v1.5`) |
 | :---: | :---: |
-| ![Рисунок на двери НИМА И МАМА и плакат вот так кит](docs/screenshots/07_ru_bedroom3.png) | ![Крупный план доски в бункере с русскими стикерами](docs/screenshots/08_ru_bunker_left.png) |
+| ![Рисунок на двери НИМА ЛИ и плакат ну и кит с ним](docs/screenshots/07_ru_bedroom3.png) | ![Крупный план доски в бункере с русскими стикерами](docs/screenshots/08_ru_bunker_left.png) |
 
 ## История обновлений
 
+- `v1.15.0` - исправил три перерисованные текстуры по репорту игрока (`НИМА ЛИ` на рисунке двери в спальне, `ну и кит с ним` на постере с китом и карточка «Еда для мозга» на пробковой доске: `Зелень`, тёмный шоколад с правильной иконкой); перевёл удаление в установщиках Windows и Steam Deck на пофайловую проверку SHA-256 и симлинков без рекурсивного удаления папок, чтобы чужие и изменённые файлы оставались целыми.
 - `v1.14.0` - перевёл обновление шрифтов, текстов и спрайтов в `NeoLoc.AmINima.dll` с периодического поллинга в `Update()` на событийную и кэшированную схему (`SceneManager.sceneLoaded`, `TMPro_EventManager`, `AddressableContentLoader`, `WordBank`), убрав риск покадровых микрофризов.
 - `v1.13.0` - адаптировал русификатор под патч Steam `V1.0.24` (BuildID 27469930): восстановил перевод 26 сюжетных реплик Ink, изменённых разработчиком в патче (с сохранением обратной совместимости с v1.0.4-v1.0.19).
 - `v1.12.0` - обновил перевод под свежий патч Steam `V1.0.19` (перенёс все обновлённые реплики с сохранением совместимости со старыми версиями, доперевёл новые реплики и пересобрал установщик).
