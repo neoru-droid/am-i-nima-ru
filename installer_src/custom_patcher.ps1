@@ -1,5 +1,5 @@
 ﻿<#
-Am I Nima - Патчер Unity JSON-манифестов для WPF-установщика v1.15 (0 .exe, PowerShell 5.1+)
+Am I Nima - Патчер Unity JSON-манифестов для WPF-установщика v1.16 (0 .exe, PowerShell 5.1+)
 Хирургически подключает и отключает NeoLoc.AmINima.dll в ScriptingAssemblies.json
 и RuntimeInitializeOnLoads.json с резервной копией в ru_backup_orig\ru_manifest.json
 и защитой от отката патчей Steam / сторонних модов.
@@ -18,7 +18,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $script:AppId = 3224600
-$script:Version = '1.15'
+$script:Version = '1.16'
 $script:DataDirName = 'Am I Nima_Data'
 $script:DllName = 'NeoLoc.AmINima.dll'
 $script:HookAsm = 'NeoLoc.AmINima'
@@ -253,6 +253,33 @@ function Invoke-PatchTarget {
     }
 }
 
+function Test-IsReparsePoint {
+    param([string]$Path)
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $false }
+    try {
+        if (-not [System.IO.File]::Exists($Path) -and -not [System.IO.Directory]::Exists($Path)) { return $false }
+        $attrs = [System.IO.File]::GetAttributes($Path)
+        return (($attrs -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)
+    } catch {
+        return $false
+    }
+}
+
+function Assert-BackupIntegrity {
+    param(
+        [string]$RelPosix,
+        [string]$BakPath,
+        [object]$PrevEntry
+    )
+    if ($null -eq $PrevEntry -or -not [System.IO.File]::Exists($BakPath)) { return }
+    $expectedOrig = ([string](Get-PropValue -Obj $PrevEntry -Name 'orig_sha256' -Default '')).ToLowerInvariant()
+    if (-not $expectedOrig) { return }
+    $actualSha = Get-Sha256Hex -Bytes ([System.IO.File]::ReadAllBytes($BakPath))
+    if ($actualSha -ne $expectedOrig) {
+        throw "Повреждена контрольная сумма резервной копии: $RelPosix. Удаление отменено, файлы не изменены."
+    }
+}
+
 function Invoke-RestoreTarget {
     param(
         [string]$Kind,
@@ -425,13 +452,27 @@ if ($Action -eq 'install') {
 }
 
 if ($Action -eq 'uninstall') {
-    $prevRu = Read-JsonObjectSafe -Path $ruManifestPath
+    foreach ($checkPath in @($resolvedBackupDir, $saBakPath, $riBakPath, $saPath, $riPath)) {
+        if (Test-IsReparsePoint -Path $checkPath) {
+            throw "Отказ: обнаружена ссылка на пути $checkPath. Удаление отменено, файлы не изменены."
+        }
+    }
+    $prevRu = $null
+    if ([System.IO.File]::Exists($ruManifestPath)) {
+        $prevRu = Read-JsonObjectSafe -Path $ruManifestPath
+        if ($null -eq $prevRu) {
+            throw 'Повреждён манифест ru_manifest.json. Удаление отменено, файлы не изменены.'
+        }
+    }
     $prevEntries = Get-PropValue -Obj $prevRu -Name 'entries' -Default $null
+    $saPrev = Get-PropValue -Obj $prevEntries -Name $saRelPosix -Default $null
+    $riPrev = Get-PropValue -Obj $prevEntries -Name $riRelPosix -Default $null
 
-    Invoke-RestoreTarget -Kind 'sa' -LivePath $saPath -BakPath $saBakPath `
-        -PrevEntry (Get-PropValue -Obj $prevEntries -Name $saRelPosix -Default $null)
-    Invoke-RestoreTarget -Kind 'ri' -LivePath $riPath -BakPath $riBakPath `
-        -PrevEntry (Get-PropValue -Obj $prevEntries -Name $riRelPosix -Default $null)
+    Assert-BackupIntegrity -RelPosix $saRelPosix -BakPath $saBakPath -PrevEntry $saPrev
+    Assert-BackupIntegrity -RelPosix $riRelPosix -BakPath $riBakPath -PrevEntry $riPrev
+
+    Invoke-RestoreTarget -Kind 'sa' -LivePath $saPath -BakPath $saBakPath -PrevEntry $saPrev
+    Invoke-RestoreTarget -Kind 'ri' -LivePath $riPath -BakPath $riBakPath -PrevEntry $riPrev
 
     foreach ($f in @($ruManifestPath, $saBakPath, $riBakPath)) {
         Clear-RestrictiveAttributes -Path $f
