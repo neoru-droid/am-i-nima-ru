@@ -8,15 +8,15 @@
 
 ## Скачать
 
-**[Скачать русификатор v1.16 (AmINima-RU-v1.16.zip)](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.16.0/AmINima-RU-v1.16.zip)** · [Все версии](https://github.com/neoru-droid/am-i-nima-ru/releases) · [Как установить](#установка) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430)
+**[Скачать русификатор v1.17 (AmINima-RU-v1.17.zip)](https://github.com/neoru-droid/am-i-nima-ru/releases/download/v1.17.0/AmINima-RU-v1.17.zip)** · [Все версии](https://github.com/neoru-droid/am-i-nima-ru/releases) · [Как установить](#установка) · [Руководство в Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3847378430)
 
-- **VirusTotal (`AmINima-RU-v1.16.zip`):** [0/67 (чисто)](https://www.virustotal.com/gui/file/dfe50c41be23e8888d5b7582b2db678948537f6d8747d4699ba8b8bb1037afbe) · **`NeoLoc.AmINima.dll`:** [0/69 (чисто)](https://www.virustotal.com/gui/file/6f465e5bfe69122feecd5b9fd55f7df5918f1e8d202f30f6150df20f28fb4be2)
+- **VirusTotal (`AmINima-RU-v1.17.zip`):** [0/68 (чисто)](https://www.virustotal.com/gui/file/c679857c3d7007b415cfd299ca3e00443745cc7b865950cc05ad79d6e294b575) · **`NeoLoc.AmINima.dll`:** [0/70 (чисто)](https://www.virustotal.com/gui/file/b14b274bc9debc1a4adc4a69a031f543ab9ffaba892f9c700c1c4bd96c5f2af8)
 
 Единый архив для Windows и Steam Deck / Linux: открытый WPF-установщик `AmINima-RU-Install.bat`, `install-steamdeck.sh` и открытая папка `payload/`.
 
 ## Установка (Windows)
 
-1. Закройте игру и распакуйте `AmINima-RU-v1.16.zip` целиком в любую временную папку (вместе с папкой `payload/`).
+1. Закройте игру и распакуйте `AmINima-RU-v1.17.zip` целиком в любую временную папку (вместе с папкой `payload/`).
 2. Запустите `AmINima-RU-Install.bat`, проверьте путь к папке игры `Am I Nima` в окне установщика (если игра стоит не в Steam или в другой папке, выберите её кнопкой **«Обзор...»**) и нажмите **«Установить русификатор»**.
 3. Запускайте игру - русский язык включится автоматически.
 4. Для возврата оригинала откройте `AmINima-RU-Install.bat` снова и нажмите **«Вернуть оригинал»**.
@@ -60,6 +60,7 @@ chmod +x install-steamdeck.sh && ./install-steamdeck.sh
 
 ## История обновлений
 
+- `v1.17.0` - исправил зависание чёрного экрана и сброс перевода после новой петли на Windows с русской локалью, починил открытие настроек в главном меню (баг самой игры v1.0.24) и перепроверил тексты концовок.
 - `v1.16.0` - исправил удаление русификатора через установщик на Windows и усилил проверку целостности резервных копий перед откатом, чтобы не затереть файлы игры.
 - `v1.15.0` - исправил три перерисованных изображения по репорту игрока (`НИМА ЛИ` на рисунке двери в спальне, `ну и кит с ним` на постере с китом и карточка «Еда для мозга» на пробковой доске: `Зелень`, тёмный шоколад с правильной иконкой); сделал бережное удаление на Windows и Steam Deck, чтобы чужие и изменённые файлы оставались целыми.
 - `v1.14.0` - ускорил обновление шрифтов, текстов и картинок во время игры, убрав лишние проверки в каждом кадре.
